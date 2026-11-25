@@ -550,8 +550,8 @@ public final class MenuAIParser: Sendable {
             return .dessertOrFruit
         }
         if lower.contains("pilav") || lower.contains("makarna") || lower.contains("bulgur") || lower.contains("püre") ||
-            lower.contains("patates kızartma") || lower.contains("salata") || lower.contains("cacık") || lower.contains("yoğurt") ||
-            lower.contains("piyaz") || lower.contains("erişte") {
+            lower.contains("patates kızartma") || lower.contains("salata") || lower.contains("salatbar") || lower.contains("cacık") || lower.contains("yoğurt") ||
+            lower.contains("piyaz") || lower.contains("erişte") || lower.contains("içli pilav") {
             return .sideDish
         }
         if lower.contains("ayran") || lower.contains("komposto") || lower.contains("meyve suyu") || lower.contains("limonata") ||
@@ -579,8 +579,15 @@ public final class MenuAIParser: Sendable {
             lower.contains("puding") || lower.contains("sütlaç") {
             allergens.append("Süt / Laktoz")
         }
-        if lower.contains("yumurta") || lower.contains("menemen") || lower.contains("kek") || lower.contains("browni") {
+        if lower.contains("yumurta") || lower.contains("menemen") || lower.contains("kek") || lower.contains("browni") ||
+            lower.contains("köfte") || lower.contains("kofte") || lower.contains("hamburger") {
             allergens.append("Yumurta")
+        }
+        if lower.contains("pizza") {
+            allergens.append("Gluten")
+            if !allergens.contains("Süt / Laktoz") {
+                allergens.append("Süt / Laktoz")
+            }
         }
         if lower.contains("ceviz") || lower.contains("fındık") || lower.contains("fıstık") || lower.contains("badem") {
             allergens.append("Kuruyemiş")
@@ -596,17 +603,32 @@ public final class MenuAIParser: Sendable {
         let lower = dishName.lowercased()
         var tags: [DietaryTag] = [.halal]
 
+        // Zeytinyağlı yemekler vegan
+        let isZeytinyagli = lower.contains("z.y") || lower.contains("zeytinyağlı") || lower.contains("z.yağlı") ||
+            lower.contains("z.y ") || lower.contains("z. y")
+
         let isMeat = lower.contains("tavuk") || lower.contains("köfte") || lower.contains("kıyma") ||
             lower.contains("et") || lower.contains("kavurma") || lower.contains("hindi") ||
-            lower.contains("tas kebabı") || lower.contains("balık") || lower.contains("sote")
+            lower.contains("tas kebabı") || lower.contains("balık") || lower.contains("sote") ||
+            lower.contains("döner") || lower.contains("kebap")
 
-        if !isMeat {
+        if isZeytinyagli {
+            tags.append(.vegetarian)
+            tags.append(.vegan)
+            tags.append(.dairyFree)
+            if !lower.contains("bulgur") && !lower.contains("şehriye") && !lower.contains("makarna") {
+                tags.append(.glutenFree)
+            }
+        } else if !isMeat {
             tags.append(.vegetarian)
             let isDairy = lower.contains("yoğurt") || lower.contains("peynir") || lower.contains("süt") ||
                 lower.contains("tereyağ") || lower.contains("ayran") || lower.contains("sütlaç")
-            let isEgg = lower.contains("yumurta")
+            let isEgg = lower.contains("yumurta") || lower.contains("köfte")
             if !isDairy && !isEgg {
                 tags.append(.vegan)
+            }
+            if !isDairy {
+                tags.append(.dairyFree)
             }
         }
 
@@ -615,11 +637,22 @@ public final class MenuAIParser: Sendable {
         }
 
         let hasGluten = lower.contains("makarna") || lower.contains("şehriye") || lower.contains("ekmek") ||
-            lower.contains("bulgur") || lower.contains("börek") || lower.contains("un")
+            lower.contains("bulgur") || lower.contains("börek") || lower.contains("un") ||
+            lower.contains("tarhana") || lower.contains("pilav")
         if !hasGluten {
             tags.append(.glutenFree)
         }
 
-        return tags
+        // Su için gereksiz etiketler kaldır
+        if lower.contains("bardak su") || lower == "su" {
+            return [.halal]
+        }
+
+        // Tekrarları kaldır
+        var unique: [DietaryTag] = []
+        for tag in tags {
+            if !unique.contains(tag) { unique.append(tag) }
+        }
+        return unique
     }
 }

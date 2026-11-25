@@ -1,8 +1,13 @@
 import SwiftUI
 import Foundation
+#if os(macOS)
 import AppKit
+#endif
 import PDFKit
 import Combine
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 private let defaultPortalURL = "https://tedemkolejiobs.com"
 var baseURL: URL {
@@ -29,7 +34,11 @@ struct AppCardSurfaceModifier: ViewModifier {
 
     private var cardColor: Color {
         if colorScheme == .light {
+            #if os(macOS)
             return Color(nsColor: .controlBackgroundColor)
+            #else
+            return Color(.systemBackground)
+            #endif
         }
         return .white.opacity(colorSchemeContrast == .increased ? 0.11 : 0.07)
     }
@@ -73,6 +82,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var mealDays: [MealDay] = []
     @Published private(set) var foodMenuAnalyses: [FoodMenuDay.ID: FoodMenuAnalysisDay] = [:]
     @Published var isAnalyzingFoodMenu = false
+    @Published var foodMenuSummary: String?
     @Published var foodListSelectedDayID: FoodMenuDay.ID?
     @Published var isLoadingSchedule = true
     @Published var isLoadingHomework = true
@@ -81,7 +91,7 @@ final class AppModel: ObservableObject {
     @Published var homeworkError: String?
     @Published var examsError: String?
     @Published var studentProfile: StudentProfile?
-    @Published var studentProfileImage: NSImage?
+    @Published var studentProfileImage: PlatformImage?
     @Published var isLoadingStudentProfile = false
     @Published var isLoading = true
     @Published var isLoggingIn = false
@@ -94,6 +104,31 @@ final class AppModel: ObservableObject {
             client.usesScreenshotData = isScreenshotMode
             if isScreenshotMode { applyScreenshotData() }
             else { Task { await refresh() } }
+        }
+    }
+
+    @Published var notificationsEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled") {
+        didSet {
+            UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
+            NotificationService.shared.isEnabled = notificationsEnabled
+            if notificationsEnabled {
+                Task {
+                    let granted = await NotificationService.shared.requestPermission()
+                    if granted {
+                        await scheduleNotifications()
+                    }
+                }
+            } else {
+                NotificationService.shared.cancelAll()
+            }
+        }
+    }
+
+
+    @Published var backgroundRefreshEnabled = UserDefaults.standard.bool(forKey: "backgroundRefreshEnabled") {
+        didSet {
+            UserDefaults.standard.set(backgroundRefreshEnabled, forKey: "backgroundRefreshEnabled")
+            BackgroundRefreshService.shared.isEnabled = backgroundRefreshEnabled
         }
     }
     @Published var rememberMe = UserDefaults.standard.bool(forKey: "rememberMe") {
@@ -159,6 +194,12 @@ final class AppModel: ObservableObject {
         isLoading = true
         error = nil
         if client.loadCookies() {
+            // Set default foodListUseAI based on Apple Intelligence availability
+            if !UserDefaults.standard.bool(forKey: "foodListUseAIInitialized") {
+                let aiAvailable = AppleIntelligenceService.availabilityMessage() == nil
+                UserDefaults.standard.set(aiAvailable, forKey: "foodListUseAI")
+                UserDefaults.standard.set(true, forKey: "foodListUseAIInitialized")
+            }
             do {
                 schedule = try await client.loadIndex()
                 authenticated = true
@@ -385,6 +426,24 @@ final class AppModel: ObservableObject {
             await refresh()
         }
         await loadFoodList(forceReload: forceReload)
+        await scheduleNotifications()
+    }
+
+    private func scheduleNotifications() async {
+        guard notificationsEnabled else { return }
+        NotificationService.shared.scheduleHomeworkReminders(homework)
+        if let dashboard = examDashboard {
+            NotificationService.shared.scheduleExamReminders(dashboard.exams)
+        }
+        if case .loaded(_, let days) = foodListState,
+           let meal = FoodDashboardResolver.currentOrNextMeal(in: days)?.day {
+            let dishes = meal.items.prefix(3).joined(separator: ", ")
+            NotificationService.shared.scheduleDailyFoodReminder(meal: "Bugün: \(dishes)")
+        }
+        if let schedule, let upcoming = ScheduleDashboardResolver.upcomingDay(in: schedule) {
+            let lessons = upcoming.lessons.map { $0.title.isEmpty ? $0.subject : $0.title }.filter { !$0.isEmpty }
+            NotificationService.shared.scheduleDailyClassReminder(lessons: lessons)
+        }
     }
 
     func retryWithAutomaticLogin() async {
@@ -493,6 +552,50 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func openFoodListPDF() async {
+        do {
+            let result = try await client.loadFoodList()
+            switch result {
+            case .pdf(let data):
+                let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("Yemek Listesi.pdf")
+                try data.write(to: tempURL, options: .atomic)
+                #if os(macOS)
+                NSWorkspace.shared.open(tempURL)
+                #else
+                await UIApplication.shared.open(tempURL)
+                #endif
+            case .empty:
+                break
+            }
+        } catch {
+            print("[OBS] Food list PDF open failed: \(error)")
+        }
+    }
+
+    private func generateFoodMenuSummary(days: [FoodMenuDay]) async -> String {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *), AppleIntelligenceService.availabilityMessage() == nil {
+            do {
+                let session = LanguageModelSession(
+                    model: .default,
+                    instructions: "Sen bir okul yemek listesi asistanısın. Verilen yemek listesini kısaca özetle. Haftanın en dikkat çekici yemeklerini, çorba çeşitlerini ve tatlıları belirt. Türkçe, 2-3 cümle."
+                )
+                let dayLines = days.map { "\($0.heading): \($0.items.joined(separator: ", "))" }.joined(separator: "\n")
+                let prompt = "Yemek listesi:\n\(dayLines)\n\nBu yemek listesini özetle."
+                let response = try await session.respond(to: prompt)
+                let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { return text }
+            } catch {
+                // Fall through
+            }
+        }
+        #endif
+        let allItems = days.flatMap { $0.items }
+        let soups = Set(allItems.filter { $0.localizedCaseInsensitiveContains("çorba") || $0.localizedCaseInsensitiveContains("corba") })
+        let mains = Set(allItems.filter { !$0.localizedCaseInsensitiveContains("çorba") && !$0.localizedCaseInsensitiveContains("corba") && !$0.localizedCaseInsensitiveContains("su") && !$0.localizedCaseInsensitiveContains("salat") })
+        return "Bu menüde \(days.count) gün boyunca \(soups.count) farklı çorba ve \(mains.count) farklı ana yemek sunuluyor."
+    }
+
     func loadFoodList(forceReload: Bool = false) async {
         if !forceReload {
             switch foodListState {
@@ -512,9 +615,11 @@ final class AppModel: ObservableObject {
                 }
                 let days: [FoodMenuDay]
                 let cachedAnalyses: [FoodMenuDay.ID: FoodMenuAnalysisDay]
+                let cachedSummary: String?
                 if let cached = FoodMenuCacheStore.load(forPDFData: data), !cached.days.isEmpty {
                     days = cached.days
                     cachedAnalyses = cached.analyses
+                    cachedSummary = cached.summary
                 } else {
                     var parsedDays = FoodMenuParser.parse(document)
                     if parsedDays.isEmpty {
@@ -532,6 +637,7 @@ final class AppModel: ObservableObject {
                     }
                     days = parsedDays
                     cachedAnalyses = [:]
+                    cachedSummary = nil
                     if !days.isEmpty {
                         FoodMenuCacheStore.save(FoodMenuCache(days: days), forPDFData: data)
                     }
@@ -546,11 +652,25 @@ final class AppModel: ObservableObject {
                     }
                     self.mealDays = analyzed
                 }
-                startFoodMenuAnalysis(
-                    for: days,
-                    cachedAnalyses: cachedAnalyses,
-                    pdfData: data
-                )
+                foodMenuSummary = cachedSummary
+
+                if cachedSummary == nil && !days.isEmpty && UserDefaults.standard.bool(forKey: "foodListUseAI") {
+                    Task {
+                        let summary = await generateFoodMenuSummary(days: days)
+                        self.foodMenuSummary = summary
+                        FoodMenuCacheStore.save(
+                            FoodMenuCache(days: days, analyses: cachedAnalyses, summary: summary),
+                            forPDFData: data
+                        )
+                    }
+                }
+                if UserDefaults.standard.bool(forKey: "foodListUseAI") {
+                    startFoodMenuAnalysis(
+                        for: days,
+                        cachedAnalyses: cachedAnalyses,
+                        pdfData: data
+                    )
+                }
                 startFoodPhotoPrefetch(for: days)
             case .empty:
                 foodPhotoPrefetchTask?.cancel()
@@ -568,7 +688,7 @@ final class AppModel: ObservableObject {
         } ?? false
         guard let day = FoodDashboardResolver.currentOrNextMeal(
             in: days,
-            beginWithNextDay: false
+            beginWithNextDay: schoolDayEnded
         )?.day else {
             foodPhotoPrefetchTask = nil
             return
@@ -804,9 +924,14 @@ final class AppModel: ObservableObject {
         let existingURL = downloadsDirectory.appendingPathComponent(safeName)
         var isDirectory: ObjCBool = false
         if fileManager.fileExists(atPath: existingURL.path, isDirectory: &isDirectory), !isDirectory.boolValue {
-            guard NSWorkspace.shared.open(existingURL) else {
+            #if os(macOS)
+            let canOpen = NSWorkspace.shared.open(existingURL)
+            guard canOpen else {
                 throw OBSClientError.invalidResponse("Dosya açılamadı: \(safeName)")
             }
+            #else
+            await UIApplication.shared.open(existingURL)
+            #endif
             return existingURL
         }
 
@@ -829,9 +954,14 @@ final class AppModel: ObservableObject {
 
             do {
                 try data.write(to: destination, options: .withoutOverwriting)
-                guard NSWorkspace.shared.open(destination) else {
+                #if os(macOS)
+                let canOpen = NSWorkspace.shared.open(destination)
+                guard canOpen else {
                     throw OBSClientError.invalidResponse("Dosya indirildi ancak varsayılan uygulamayla açılamadı.")
                 }
+                #else
+                await UIApplication.shared.open(destination)
+                #endif
                 return destination
             } catch let error as CocoaError where error.code == .fileWriteFileExists {
                 suffix += 1
@@ -1304,6 +1434,7 @@ enum AppSection: Hashable {
     case teachers
     case announcements
     case events
+    case homeworkCheck
     case appleIntelligence
     case profile
 }
@@ -1328,6 +1459,12 @@ struct MainView: View {
                 selection = .profile
             } switchAccount: {
                 model.switchAccount()
+            } openFoodListPDF: {
+                Task { await model.openFoodListPDF() }
+            } toggleNotifications: {
+                model.notificationsEnabled.toggle()
+            } toggleBackgroundRefresh: {
+                model.backgroundRefreshEnabled.toggle()
             }
             .navigationTitle("GöktürkOBS")
             .task {
@@ -1374,6 +1511,8 @@ struct MainView: View {
                         AnnouncementsView(client: model.client)
                     case .events:
                         EventsView(client: model.client)
+                    case .homeworkCheck:
+                        HomeworkCheckView(model: model)
                     case .appleIntelligence:
                         AppleIntelligenceView(model: model)
                     case .profile:
@@ -1754,6 +1893,8 @@ private struct ScreenshotProtectedSectionView: View {
             ]
         case .appleIntelligence:
             []
+        case .homeworkCheck:
+            []
         case .home, nil:
             []
         }
@@ -1771,6 +1912,7 @@ private struct ScreenshotProtectedSectionView: View {
         case .teachers: "Öğretmenlerim"
         case .announcements: "Duyurular"
         case .events: "Etkinlikler"
+        case .homeworkCheck: "Ödev Kontrol & Kitap"
         case .appleIntelligence: "Apple Intelligence"
         case .profile: "Profil"
         case .home: "Ana Sayfa"
@@ -1790,6 +1932,7 @@ private struct ScreenshotProtectedSectionView: View {
         case .teachers: "person.2"
         case .announcements: "megaphone"
         case .events: "calendar.day.timeline.left"
+        case .homeworkCheck: "book.closed.fill"
         case .appleIntelligence: "apple.intelligence"
         case .profile: "person.crop.circle"
         case .home: "house"
@@ -1866,7 +2009,9 @@ struct GokturkOBSApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(model: model).task {
+                #if os(macOS)
                 NSApplication.shared.activate(ignoringOtherApps: true)
+                #endif
                 await model.start()
             }
         }

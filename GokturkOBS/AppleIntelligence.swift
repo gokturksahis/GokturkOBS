@@ -59,15 +59,16 @@ struct FoodMenuAnalysisDay: Equatable, Codable, Sendable {
     let usedAppleIntelligence: Bool
 
     func item(named name: String) -> FoodMenuAnalysisItem? {
-        if let exact = items.first(where: { $0.name == name }) {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let exact = items.first(where: { $0.name == trimmedName }) {
             return exact
         }
-        let normalizedName = name.folding(
+        let normalizedName = trimmedName.folding(
             options: [.caseInsensitive, .diacriticInsensitive],
             locale: Locale(identifier: "tr_TR")
         )
         return items.first {
-            $0.name.folding(
+            $0.name.trimmingCharacters(in: .whitespacesAndNewlines).folding(
                 options: [.caseInsensitive, .diacriticInsensitive],
                 locale: Locale(identifier: "tr_TR")
             ) == normalizedName
@@ -356,7 +357,7 @@ enum AppleIntelligenceService {
 
         let session = LanguageModelSession(
             model: .default,
-            instructions: "The person's locale is tr_TR. You analyse Turkish school cafeteria menus. Analyse only the exact dish names supplied by the user. Never add, remove, rename, translate or combine dishes. Be conservative with calorie estimates and always answer in Turkish."
+            instructions: "The person's locale is tr_TR. You analyse Turkish school cafeteria menus. Analyse only the exact dish names supplied. Never add, remove, rename, translate or combine dishes. Be conservative with calories. Important: dietaryTags and allergens must be consistent - if a dish contains dairy, do NOT tag it dairyFree. If it contains gluten, do NOT tag it glutenFree. If it contains eggs, do NOT tag it vegan. Zeytinyagli dishes are always vegan. Water has no tags. 'Tatlı' should be classified as dessertOrFruit. Always answer in Turkish."
         )
         let response = try await session.respond(
             to: """

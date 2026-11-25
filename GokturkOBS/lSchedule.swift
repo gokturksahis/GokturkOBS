@@ -42,18 +42,45 @@ struct ScheduleData: Codable {
     }
 }
 
+struct LessonStyle: Codable {
+    let background: String?
+    let color: String?
+    let fontWeight: String?
+}
+
 struct Lesson: Codable, Identifiable {
     let x: Int
     let y: Int
     let obsID: String?
     let text: [String]
     let data: LessonInfo
+    let style: LessonStyle?
 
-    enum CodingKeys: String, CodingKey { case x, y, obsID = "id", text, data }
+    enum CodingKeys: String, CodingKey { case x, y, obsID = "id", text, data, style }
     var id: String { obsID ?? "\(x)-\(y)" }
     var subject: String { text.count > 1 ? text[1] : "" }
     var teacher: String { text.first ?? "" }
     var title: String { data.headerTitle ?? "" }
+
+    /// Parses "rgb(r, g, b)" string into a Color
+    var backgroundColor: Color? {
+        guard let bg = style?.background else { return nil }
+        // OKS bazı kanallarda negatif değer gönderiyor (örn. rgb(88, 218, -16))
+        let pattern = #"rgb\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: bg, range: NSRange(bg.startIndex..., in: bg)),
+              let rRange = Range(match.range(at: 1), in: bg),
+              let gRange = Range(match.range(at: 2), in: bg),
+              let bRange = Range(match.range(at: 3), in: bg),
+              let r = Double(bg[rRange]),
+              let g = Double(bg[gRange]),
+              let b = Double(bg[bRange]) else { return nil }
+        let clampedR = max(0, min(255, r))
+        let clampedG = max(0, min(255, g))
+        let clampedB = max(0, min(255, b))
+        return Color(red: clampedR / 255.0, green: clampedG / 255.0, blue: clampedB / 255.0)
+    }
+
 }
 
 struct LessonInfo: Codable {
@@ -189,10 +216,11 @@ struct ScheduleView: View {
                 totalDayCount: days.count
             )
             let showsFullWeek = visibleDayCount >= days.count
+            let availableHeight = proxy.size.height
 
             Group {
                 if showsFullWeek {
-                    FullWeekScheduleView(schedule: schedule, days: days)
+                    FullWeekScheduleView(schedule: schedule, days: days, availableHeight: availableHeight)
                         .onAppear {
                             compactStartIndex = nil
                             userSelectedDays = false
@@ -203,6 +231,7 @@ struct ScheduleView: View {
                         days: compactDays,
                         startIndex: preferredCompactStartIndex(visibleDayCount: visibleDayCount),
                         visibleDayCount: visibleDayCount,
+                        availableHeight: availableHeight,
                         movePair: { offset in
                             moveCompactPair(by: offset, visibleDayCount: visibleDayCount)
                         }
@@ -309,6 +338,13 @@ enum ScheduleLayout {
     static let dayColumnWidth: CGFloat = 110
     static let columnSpacing: CGFloat = 8
     static let contentPadding: CGFloat = 28
+    static let minimumRowHeight: CGFloat = 80
+
+    /// Ders programı ekranındaki satırları mümkün olduğunca ekran yüksekliğine yayar.
+    static func rowHeight(availableHeight: CGFloat, reservedHeight: CGFloat, periodCount: Int) -> CGFloat {
+        guard periodCount > 0 else { return minimumRowHeight }
+        return max(minimumRowHeight, (availableHeight - reservedHeight) / CGFloat(periodCount))
+    }
 
     static var minimumContentWidth: CGFloat {
         width(forDayCount: 1)
@@ -380,12 +416,22 @@ enum ScheduleLayout {
 private struct FullWeekScheduleView: View {
     let schedule: LessonSchedule
     let days: [ScheduleDay]
+    let availableHeight: CGFloat
 
     var body: some View {
         ScrollView([.horizontal, .vertical]) {
             VStack(alignment: .leading, spacing: 20) {
                 ScheduleHeader(periodDescription: schedule.periodList.first?.description)
-                ScheduleGrid(schedule: schedule, days: days, dayColumnWidth: ScheduleLayout.dayColumnWidth)
+                ScheduleGrid(
+                    schedule: schedule,
+                    days: days,
+                    dayColumnWidth: ScheduleLayout.dayColumnWidth,
+                    rowHeight: ScheduleLayout.rowHeight(
+                        availableHeight: availableHeight,
+                        reservedHeight: 136,
+                        periodCount: schedule.data.xInfo.count
+                    )
+                )
             }
             .padding(ScheduleLayout.contentPadding)
         }
@@ -397,6 +443,7 @@ private struct CompactScheduleView: View {
     let days: [ScheduleDay]
     let startIndex: Int
     let visibleDayCount: Int
+    let availableHeight: CGFloat
     let movePair: (Int) -> Void
 
     private var visibleDays: [ScheduleDay] {
@@ -416,7 +463,16 @@ private struct CompactScheduleView: View {
                     canMoveNext: startIndex + visibleDays.count < days.count,
                     movePair: movePair
                 )
-                ScheduleGrid(schedule: schedule, days: visibleDays, dayColumnWidth: nil)
+                ScheduleGrid(
+                    schedule: schedule,
+                    days: visibleDays,
+                    dayColumnWidth: nil,
+                    rowHeight: ScheduleLayout.rowHeight(
+                        availableHeight: availableHeight,
+                        reservedHeight: 186,
+                        periodCount: schedule.data.xInfo.count
+                    )
+                )
             }
             .padding(ScheduleLayout.contentPadding)
         }
@@ -484,6 +540,7 @@ struct ScheduleGrid: View {
     let schedule: LessonSchedule
     let days: [ScheduleDay]
     let dayColumnWidth: CGFloat?
+    let rowHeight: CGFloat
 
     private var lessonNumbers: [Int] {
         let maximumLessonPeriod = schedule.data.data.map(\.x).max() ?? 0
@@ -517,11 +574,12 @@ struct ScheduleGrid: View {
                         Text(timeText(for: lessonNumber))
                             .font(.caption)
                             .fontWeight(.semibold)
-                            .frame(width: ScheduleLayout.timeColumnWidth, height: 80)
+                            .frame(width: ScheduleLayout.timeColumnWidth, height: rowHeight)
                         ForEach(days) { day in
                             LessonCell(
                                 lesson: lesson(x: lessonNumber, y: day.id),
-                                width: dayColumnWidth
+                                width: dayColumnWidth,
+                                rowHeight: rowHeight
                             )
                         }
                     }
@@ -544,17 +602,26 @@ struct ScheduleGrid: View {
 private struct LessonCell: View {
     let lesson: Lesson?
     let width: CGFloat?
+    let rowHeight: CGFloat
 
     var body: some View {
         Group {
             if let lesson {
+                let bgColor = lesson.backgroundColor
+                let textColor: Color = bgColor == nil ? .primary : .white
+                let secondaryTextColor: Color = bgColor == nil ? .secondary : .white.opacity(0.85)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(lesson.subject).font(.headline).lineLimit(2)
-                    Text(lesson.teacher).font(.caption).foregroundStyle(.secondary)
+                        .foregroundStyle(textColor)
+                    Text(lesson.teacher).font(.caption).foregroundStyle(secondaryTextColor)
                     if !lesson.title.isEmpty {
-                        Text(lesson.title).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                        Text(lesson.title).font(.caption2).foregroundStyle(secondaryTextColor).lineLimit(2)
                     }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+                .padding(6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(bgColor ?? Color.gray.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
             } else {
                 Color.clear
             }
@@ -563,9 +630,9 @@ private struct LessonCell: View {
             minWidth: width,
             idealWidth: width,
             maxWidth: width ?? .infinity,
-            minHeight: 80,
-            idealHeight: 80,
-            maxHeight: 80
+            minHeight: rowHeight,
+            idealHeight: rowHeight,
+            maxHeight: rowHeight
         )
     }
 }

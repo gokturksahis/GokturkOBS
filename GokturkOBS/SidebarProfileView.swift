@@ -33,6 +33,9 @@ struct AppSidebarView: View {
     @Binding var isScreenshotMode: Bool
     let selectProfile: () -> Void
     let switchAccount: () -> Void
+    let openFoodListPDF: () -> Void
+    let toggleNotifications: () -> Void
+    let toggleBackgroundRefresh: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,8 +56,14 @@ struct AppSidebarView: View {
                     .accessibilityHint(examsExpanded ? "Alt menüyü daraltır" : "Alt menüyü genişletir")
                     Label("Ödevler", systemImage: "book")
                         .tag(AppSection.homework)
-                    Label("Yemek Listesi", systemImage: "fork.knife")
-                        .tag(AppSection.foodList)
+                    Label("Ödev Kontrol & Kitap", systemImage: "book.closed.fill")
+                        .tag(AppSection.homeworkCheck)
+                    Button {
+                        openFoodListPDF()
+                    } label: {
+                        Label("Yemek Listesi", systemImage: "fork.knife")
+                    }
+                    .buttonStyle(.plain)
                     Label("Mesajlar", systemImage: "envelope")
                         .tag(AppSection.messages)
                     Label("Devamsızlık", systemImage: "calendar.badge.exclamationmark")
@@ -80,7 +89,10 @@ struct AppSidebarView: View {
                 isLoading: isLoadingProfile,
                 isScreenshotMode: $isScreenshotMode,
                 action: selectProfile,
-                switchAccount: switchAccount
+                switchAccount: switchAccount,
+                openFoodListParse: { selection = .foodList },
+                toggleNotifications: toggleNotifications,
+                toggleBackgroundRefresh: toggleBackgroundRefresh
             )
         }
     }
@@ -93,6 +105,9 @@ private struct SidebarProfileView: View {
     @Binding var isScreenshotMode: Bool
     let action: () -> Void
     let switchAccount: () -> Void
+    let openFoodListParse: () -> Void
+    let toggleNotifications: () -> Void
+    let toggleBackgroundRefresh: () -> Void
     @State private var isHovering = false
 
     var body: some View {
@@ -126,11 +141,31 @@ private struct SidebarProfileView: View {
                     Label("Hesap Değiştir", systemImage: "person.crop.circle.badge.arrow.trianglehead.counterclockwise")
                 }
                 Divider()
+                Button {
+                    UserDefaults.standard.set(false, forKey: "foodListUseAI")
+                    openFoodListParse()
+                } label: {
+                    Label("Yemek Listesi Parse", systemImage: "doc.text.magnifyingglass")
+                }
+                Divider()
                 Toggle(isOn: Binding(
                     get: { UserDefaults.standard.bool(forKey: "appleIntelligenceEnabled") },
                     set: { UserDefaults.standard.set($0, forKey: "appleIntelligenceEnabled") }
                 )) {
                     Label("Apple Intelligence", systemImage: "apple.intelligence")
+                }
+                Divider()
+                Toggle(isOn: Binding(
+                    get: { UserDefaults.standard.bool(forKey: "notificationsEnabled") },
+                    set: { _ in toggleNotifications() }
+                )) {
+                    Label("Bildirimler", systemImage: "bell")
+                }
+                Toggle(isOn: Binding(
+                    get: { UserDefaults.standard.bool(forKey: "backgroundRefreshEnabled") },
+                    set: { _ in toggleBackgroundRefresh() }
+                )) {
+                    Label("Arka Plan Yenileme", systemImage: "arrow.triangle.2.circlepath")
                 }
                 Divider()
                 Toggle(isOn: $isScreenshotMode) {

@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 import PDFKit
 
 struct FoodListResponse: Decodable {
@@ -252,6 +251,18 @@ enum FoodMealSearchStrategy {
                         && actualWords.contains { wordsMatch(alias, $0) }
                 }
         }
+    }
+
+    /// İçerik tabanlı eşleştirme için anahtar kelimeler çıkarır.
+    /// Generic kelimeler (çorba, pilav, vb.) çıkarılır, sadece anlamlı kelimeler kalır.
+    nonisolated static func contentKeywords(for mealName: String) -> [String] {
+        let words = wordList(mealName)
+        let meaningful = words.filter { word in
+            let normalized = stem(word)
+            return !genericWords.contains(normalized) && normalized.count >= 3
+        }
+        // Eğer anlamlı kelime yoksa, tüm kelimeleri kullan
+        return meaningful.isEmpty ? words : meaningful
     }
 
     nonisolated static func fallbackCategories(for mealName: String) -> [String] {
@@ -579,6 +590,13 @@ private actor FoodPhotoService {
             }
         }
 
+        // İçerik tabanlı eşleştirme: yemek.com'da benzer tarif ara,
+        // makale içeriğinde orijinal yemeğin anahtar kelimeleri geçiyorsa kullan
+        if let photo = await contentMatchedPhoto(for: mealName) {
+            cache[cacheKey] = .found(photo)
+            return photo
+        }
+
         for category in FoodMealSearchStrategy.fallbackCategories(for: mealName) {
             if let photo = stockPhoto(for: category) {
                 cache[cacheKey] = .found(photo)
@@ -835,6 +853,61 @@ private actor FoodPhotoService {
                   let contentRange = Range(match.range(at: 1), in: html) else { continue }
             return String(html[contentRange])
                 .replacingOccurrences(of: "&amp;", with: "&")
+        }
+        return nil
+    }
+
+    /// İçerik tabanlı eşleştirme: yemek.com'da arama yapar, sonuçların
+    /// recipe sayfasını çeker ve sayfa içeriğinde orijinal yemeğin
+    /// anahtar kelimeleri geçiyorsa o fotoğrafı kullanır.
+    /// Hardcode alias yerine dinamik içerik kontrolü yapar.
+    private func contentMatchedPhoto(for mealName: String) async -> FoodPhoto? {
+        let keywords = FoodMealSearchStrategy.contentKeywords(for: mealName)
+        guard !keywords.isEmpty else { return nil }
+
+        // Her anahtar kelime için yemek.com'da ara
+        var candidateURLs: [URL] = []
+        for keyword in keywords {
+            if let recipes = try? await searchRecipes(query: keyword) {
+                for recipe in recipes {
+                    if !candidateURLs.contains(recipe.permalink) {
+                        candidateURLs.append(recipe.permalink)
+                    }
+                }
+            }
+            if candidateURLs.count >= 10 { break }
+        }
+
+        // Her aday sayfayı kontrol et
+        for pageURL in candidateURLs {
+            guard let (data, response) = try? await URLSession.shared.data(from: pageURL),
+                  let http = response as? HTTPURLResponse, 200..<300 ~= http.statusCode,
+                  let html = String(data: data, encoding: .utf8) else { continue }
+
+            let lowerHTML = html.lowercased(with: Locale(identifier: "tr_TR"))
+            // Tüm anahtar kelimeler sayfa içeriğinde geçmeli
+            let allMatch = keywords.allSatisfy { keyword in
+                lowerHTML.contains(keyword.lowercased(with: Locale(identifier: "tr_TR")))
+            }
+            if allMatch {
+                // og:image çek
+                let patterns = [
+                    #"<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)[\"']"#,
+                    #"<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image[\"']"#
+                ]
+                for pattern in patterns {
+                    if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
+                        let range = NSRange(html.startIndex..<html.endIndex, in: html)
+                        if let match = regex.firstMatch(in: html, range: range),
+                           let contentRange = Range(match.range(at: 1), in: html) {
+                            let imageURLString = String(html[contentRange])
+                            if let imageURL = URL(string: imageURLString) {
+                                return FoodPhoto(thumbnailURL: imageURL, sourcePageURL: pageURL)
+                            }
+                        }
+                    }
+                }
+            }
         }
         return nil
     }
@@ -1209,7 +1282,8 @@ struct FoodListView: View {
         FoodListContent(
             state: model.foodListState,
             preferredSelectedID: model.foodListSelectedDayID,
-            analyses: model.foodMenuAnalyses
+            analyses: model.foodMenuAnalyses,
+            summary: model.foodMenuSummary
         ) {
             Task {
                 await model.loadFoodList(forceReload: true)
@@ -1238,6 +1312,7 @@ private struct FoodListContent: View {
     let state: FoodListLoadState
     let preferredSelectedID: FoodMenuDay.ID?
     let analyses: [FoodMenuDay.ID: FoodMenuAnalysisDay]
+    let summary: String?
     let retry: () -> Void
 
     var body: some View {
@@ -1250,7 +1325,8 @@ private struct FoodListContent: View {
                 document: document,
                 days: days,
                 preferredSelectedID: preferredSelectedID,
-                analyses: analyses
+                analyses: analyses,
+                summary: summary
             )
         case .empty:
             ContentUnavailableView(
@@ -1270,6 +1346,7 @@ private struct FoodListContent: View {
     }
 }
 
+#if os(macOS)
 struct PDFKitView: NSViewRepresentable {
     let document: PDFDocument
 
@@ -1289,12 +1366,34 @@ struct PDFKitView: NSViewRepresentable {
         }
     }
 }
+#else
+struct PDFKitView: UIViewRepresentable {
+    let document: PDFDocument
+
+    func makeUIView(context: Context) -> PDFView {
+        let pdfView = PDFView()
+        pdfView.autoScales = true
+        pdfView.displayMode = .singlePageContinuous
+        pdfView.displaysPageBreaks = true
+        pdfView.document = document
+        return pdfView
+    }
+
+    func updateUIView(_ pdfView: PDFView, context: Context) {
+        if pdfView.document !== document {
+            pdfView.document = document
+            pdfView.autoScales = true
+        }
+    }
+}
+#endif
 
 private struct ParsedFoodMenuView: View {
     let document: PDFDocument
     let days: [FoodMenuDay]
     let preferredSelectedID: FoodMenuDay.ID?
     let analyses: [FoodMenuDay.ID: FoodMenuAnalysisDay]
+    let summary: String?
     @State private var selectedID: FoodMenuDay.ID?
     @State private var showsPDF = false
 
@@ -1313,6 +1412,20 @@ private struct ParsedFoodMenuView: View {
                     showPDF: { showsPDF = true }
                 )
                 Divider()
+                if let summary, !summary.isEmpty {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(.secondary)
+                        Text(summary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(.quaternary.opacity(0.3))
+                    Divider()
+                }
                 if let day = days.first(where: { $0.id == selectedID }) ?? days.first {
                     FoodMenuDayView(day: day, analysis: analyses[day.id])
                         .navigationTitle(day.heading)
@@ -1405,7 +1518,7 @@ private struct FoodMenuDayView: View {
                         FoodMenuItemRow(
                             number: entry.number,
                             name: entry.name,
-                            analysis: analysis?.item(named: entry.name)
+                            analysis: analysis?.item(named: entry.name.trimmingCharacters(in: .whitespacesAndNewlines))
                         )
                         if entry.id != entries.last?.id {
                             Divider()
@@ -1451,21 +1564,18 @@ private struct FoodMenuItemRow: View {
 
                 if let analysis {
                     HStack(spacing: 6) {
-                        // Category
                         Text(analysis.category.titleTr)
                             .font(.caption2)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(.quaternary, in: Capsule())
 
-                        // Calories
                         if let cal = analysis.calories {
                             Text("\(cal) kcal")
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
 
-                        // Dietary tags
                         ForEach(analysis.dietaryTags, id: \.self) { tag in
                             Text(tag.titleTr)
                                 .font(.caption2)
@@ -1475,7 +1585,6 @@ private struct FoodMenuItemRow: View {
                                 .foregroundStyle(.green)
                         }
 
-                        // Allergens
                         ForEach(analysis.allergens, id: \.self) { allergen in
                             Text(allergen)
                                 .font(.caption2)
@@ -1487,6 +1596,7 @@ private struct FoodMenuItemRow: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Text("\(number)")
                 .font(.caption.monospacedDigit())
@@ -1497,7 +1607,6 @@ private struct FoodMenuItemRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
     }
-
 }
 
 struct FoodPhotoView: View {
@@ -1517,10 +1626,16 @@ struct FoodPhotoView: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(.quaternary)
 
-            if let imageData, let image = NSImage(data: imageData) {
+            if let imageData, let image = PlatformImage(data: imageData) {
+                #if os(macOS)
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
+                #else
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                #endif
             } else if photo != nil, !finishedSearching {
                 ProgressView()
                     .controlSize(.small)
@@ -1556,6 +1671,8 @@ struct FoodPhotoView: View {
             }
             guard !Task.isCancelled else { return }
             finishedSearching = true
+
+            // Fuzzy matching is handled in photo() method already
         }
     }
 

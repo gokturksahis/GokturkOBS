@@ -18,42 +18,44 @@ struct HomeDashboardView: View {
                                 studentNumber: model.studentProfile?.stuNo
                             )
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
-                        FoodSummaryCard(
-                            state: model.foodListState,
-                            schedule: model.schedule,
-                            isCompact: usesCompactCards
-                        ) { dayID in
-                            model.foodListSelectedDayID = dayID
-                            selection = .foodList
+                if AppleIntelligenceService.availabilityMessage() == nil {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 14) {
+                            FoodSummaryCard(
+                                state: model.foodListState,
+                                schedule: model.schedule,
+                                isCompact: usesCompactCards
+                            ) { dayID in
+                                model.foodListSelectedDayID = dayID
+                                selection = .foodList
+                            }
+                            HomeworkSummaryCard(
+                                homework: model.homework,
+                                isLoading: model.isLoadingHomework,
+                                errorMessage: model.homeworkError,
+                                isCompact: usesCompactCards
+                            ) {
+                                selection = .homework
+                            }
                         }
-                        HomeworkSummaryCard(
-                            homework: model.homework,
-                            isLoading: model.isLoadingHomework,
-                            errorMessage: model.homeworkError,
-                            isCompact: usesCompactCards
-                        ) {
-                            selection = .homework
-                        }
-                    }
 
-                    VStack(spacing: 14) {
-                        FoodSummaryCard(
-                            state: model.foodListState,
-                            schedule: model.schedule,
-                            isCompact: usesCompactCards
-                        ) { dayID in
-                            model.foodListSelectedDayID = dayID
-                            selection = .foodList
-                        }
-                        HomeworkSummaryCard(
-                            homework: model.homework,
-                            isLoading: model.isLoadingHomework,
-                            errorMessage: model.homeworkError,
-                            isCompact: usesCompactCards
-                        ) {
-                            selection = .homework
+                        VStack(spacing: 14) {
+                            FoodSummaryCard(
+                                state: model.foodListState,
+                                schedule: model.schedule,
+                                isCompact: usesCompactCards
+                            ) { dayID in
+                                model.foodListSelectedDayID = dayID
+                                selection = .foodList
+                            }
+                            HomeworkSummaryCard(
+                                homework: model.homework,
+                                isLoading: model.isLoadingHomework,
+                                errorMessage: model.homeworkError,
+                                isCompact: usesCompactCards
+                            ) {
+                                selection = .homework
+                            }
                         }
                     }
                 }
@@ -74,6 +76,10 @@ struct HomeDashboardView: View {
                 ) {
                     selection = .practiceExams
                 }
+
+                            HomeworkCheckSummaryCard(model: model) {
+                                selection = .homeworkCheck
+                            }
 
                             QuickAccessSection { selection = $0 }
                         }
@@ -404,7 +410,7 @@ private struct FoodSummaryCard: View {
         } ?? false
         return FoodDashboardResolver.currentOrNextMeal(
             in: days,
-            beginWithNextDay: false
+            beginWithNextDay: schoolDayEnded
         )
     }
 
@@ -485,7 +491,7 @@ private struct FoodSummaryContent: View {
                 } ?? false
                 if let meal = FoodDashboardResolver.currentOrNextMeal(
                     in: days,
-                    beginWithNextDay: false
+                    beginWithNextDay: schoolDayEnded
                 ) {
                     Text(meal.mainDish)
                         .font(.title3.weight(.semibold))
@@ -1041,6 +1047,93 @@ private struct DashboardErrorView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 8)
+    }
+}
+
+private struct HomeworkCheckSummaryCard: View {
+    let model: AppModel
+    let action: () -> Void
+
+    private var targetDayIndex: Int {
+        let today = Date()
+        let schoolDayEnded = model.schedule.map {
+            ScheduleDashboardResolver.hasSchoolDayEnded(in: $0)
+        } ?? false
+        let calendar = Calendar.current
+        let weekday = calendar.component(.weekday, from: today)
+        var dayIndex = weekday == 1 ? 7 : weekday - 1
+        if schoolDayEnded {
+            // Okul bittiyse sonraki gün
+            dayIndex = dayIndex % 7 + 1
+        }
+        return dayIndex
+    }
+
+    private var targetDayName: String {
+        let names = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+        return names[targetDayIndex - 1]
+    }
+
+    private var subjectsForToday: [String] {
+        guard let schedule = model.schedule else { return [] }
+        return schedule.data.data
+            .filter { $0.y == targetDayIndex }
+            .sorted { $0.x < $1.x }
+            .map { $0.title.isEmpty ? $0.subject : $0.title }
+            .filter { !$0.isEmpty }
+    }
+
+    private var checkedSubjects: Set<String> {
+        guard let data = UserDefaults.standard.data(forKey: "homeworkCheckSchedule"),
+              let decoded = try? JSONDecoder().decode([Int: Set<String>].self, from: data) else { return [] }
+        return decoded[targetDayIndex] ?? []
+    }
+
+    private var booksToBring: [String] {
+        subjectsForToday.filter { checkedSubjects.contains($0) }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            GroupBox {
+                HStack(spacing: 12) {
+                    Image(systemName: "book.closed.fill")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Ödev Kontrol")
+                            .font(.headline)
+                        Text(targetDayName)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        if booksToBring.isEmpty {
+                            Text("Kontrol yok")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(booksToBring.joined(separator: ", "))
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(2)
+                            Text("\(booksToBring.count) kitap getir")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    Spacer()
+
+                    Label("Düzenle", systemImage: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .groupBoxStyle(DashboardGroupBoxStyle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHint("Ödev kontrol bölümünü açar")
     }
 }
 

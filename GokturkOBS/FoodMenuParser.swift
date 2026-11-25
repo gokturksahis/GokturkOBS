@@ -14,16 +14,18 @@ struct FoodMenuDay: Identifiable, Equatable, Codable {
 struct FoodMenuCache: Codable, Equatable {
     var days: [FoodMenuDay]
     var analyses: [FoodMenuDay.ID: FoodMenuAnalysisDay]
+    var summary: String?
 
-    init(days: [FoodMenuDay], analyses: [FoodMenuDay.ID: FoodMenuAnalysisDay] = [:]) {
+    init(days: [FoodMenuDay], analyses: [FoodMenuDay.ID: FoodMenuAnalysisDay] = [:], summary: String? = nil) {
         self.days = days
         self.analyses = analyses
+        self.summary = summary
     }
 }
 
 enum FoodMenuCacheStore {
     /// Bump when the parser or cache schema changes so stale JSON is not reused.
-    private static let cacheVersion = "v4"
+    private static let cacheVersion = "v5"
 
     static func cacheKey(forPDFData data: Data) -> String {
         SHA256.hash(data: data)

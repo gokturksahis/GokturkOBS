@@ -315,10 +315,10 @@ struct ExamSchoolReport: Codable {
     private static let examLessons = [
         "TÜRKÇE",
         "MATEMATİK",
-        "SOSYAL BİL.",
         "FEN VE TEKN.",
-        "DİN. KÜL.",
-        "Y.DİL"
+        "SOSYAL BİL.",
+        "Y.DİL",
+        "DİN. KÜL."
     ]
 
     let success: Bool

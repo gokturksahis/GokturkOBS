@@ -15,6 +15,9 @@
 		87472010309E3823008292CD /* AppleIntelligenceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87472011309E3823008292CD /* AppleIntelligenceView.swift */; };
 		87472020309E3823008292CD /* PlatformCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87472021309E3823008292CD /* PlatformCompat.swift */; };
 		87472030309E3823008292CD /* ScheduleExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87472031309E3823008292CD /* ScheduleExport.swift */; };
+		87472050309E3823008292CD /* HomeworkCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87472051309E3823008292CD /* HomeworkCheckView.swift */; };
+		87472060309E3823008292CD /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87472061309E3823008292CD /* NotificationService.swift */; };
+		87472070309E3823008292CD /* BackgroundRefreshService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87472071309E3823008292CD /* BackgroundRefreshService.swift */; };
 		877270F730753F28001C9D63 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 877270F530753F28001C9D63 /* README.md */; };
 		877270F830753F28001C9D63 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 877270EE30753F28001C9D63 /* Assets.xcassets */; };
 		877270F930753F28001C9D63 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 877270F130753F28001C9D63 /* LICENSE */; };
@@ -46,6 +49,9 @@
 		87472021309E3823008292CD /* PlatformCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformCompat.swift; sourceTree = "<group>"; };
 		87472031309E3823008292CD /* ScheduleExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleExport.swift; sourceTree = "<group>"; };
 		87472041309E3823008292CD /* GokturkOBS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GokturkOBS.entitlements; sourceTree = "<group>"; };
+		87472051309E3823008292CD /* HomeworkCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeworkCheckView.swift; sourceTree = "<group>"; };
+		87472061309E3823008292CD /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		87472071309E3823008292CD /* BackgroundRefreshService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefreshService.swift; sourceTree = "<group>"; };
 		877270ED30753F28001C9D63 /* anadosya.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = anadosya.swift; sourceTree = "<group>"; };
 		877270EE30753F28001C9D63 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		877270EF30753F28001C9D63 /* exams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = exams.swift; sourceTree = "<group>"; };
@@ -131,8 +137,8 @@
 		877270F630753F28001C9D63 /* GokturkOBS */ = {
 			isa = PBXGroup;
 			children = (
-				877270EE30753F28001C9D63 /* Assets.xcassets */,
 				877270EF30753F28001C9D63 /* exams.swift */,
+				877270EE30753F28001C9D63 /* Assets.xcassets */,
 				877270F030753F28001C9D63 /* homework.swift */,
 				877270F130753F28001C9D63 /* LICENSE */,
 				877270F230753F28001C9D63 /* login.swift */,
@@ -156,6 +162,9 @@
 				87472011309E3823008292CD /* AppleIntelligenceView.swift */,
 				87472021309E3823008292CD /* PlatformCompat.swift */,
 				87472031309E3823008292CD /* ScheduleExport.swift */,
+				87472051309E3823008292CD /* HomeworkCheckView.swift */,
+				87472061309E3823008292CD /* NotificationService.swift */,
+				87472071309E3823008292CD /* BackgroundRefreshService.swift */,
 				87472041309E3823008292CD /* GokturkOBS.entitlements */,
 			);
 			path = GokturkOBS;
@@ -269,6 +278,9 @@
 				87472010309E3823008292CD /* AppleIntelligenceView.swift in Sources */,
 				87472020309E3823008292CD /* PlatformCompat.swift in Sources */,
 				87472030309E3823008292CD /* ScheduleExport.swift in Sources */,
+				87472050309E3823008292CD /* HomeworkCheckView.swift in Sources */,
+				87472060309E3823008292CD /* NotificationService.swift in Sources */,
+				87472070309E3823008292CD /* BackgroundRefreshService.swift in Sources */,
 				870729C130769FC900CB71A2 /* StudentProfileHTMLParser.swift in Sources */,
 				87FCF793307AC4AD00F9AF20 /* FoodMenuParser.swift in Sources */,
 				87FCF797307AD24D00F9AF20 /* HomeDashboardView.swift in Sources */,
@@ -459,6 +471,8 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIBackgroundModes = "fetch processing";
+				INFOPLIST_KEY_BGTaskSchedulerPermittedIdentifiers = "com.gokturk.gokturkobs.refresh";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
@@ -522,6 +536,8 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIBackgroundModes = "fetch processing";
+				INFOPLIST_KEY_BGTaskSchedulerPermittedIdentifiers = "com.gokturk.gokturkobs.refresh";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
