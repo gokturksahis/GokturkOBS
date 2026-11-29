@@ -90,35 +90,7 @@ struct SchedulePrintView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 6))
 
                         ForEach(days) { day in
-                            let lesson = lessonFor(x: lessonNumber, y: day.id)
-                            if let lesson {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(lesson.subject)
-                                        .font(.system(size: 10, weight: .bold))
-                                        .lineLimit(2)
-                                    Text(lesson.teacher)
-                                        .font(.system(size: 8))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                    if !lesson.title.isEmpty {
-                                        Text(lesson.title)
-                                            .font(.system(size: 8))
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                }
-                                .padding(4)
-                                .frame(width: 120, height: 60, alignment: .topLeading)
-                                 .background(colorMode ? Color.blue.opacity(0.05) : Color.gray.opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .stroke(colorMode ? Color.blue.opacity(0.2) : Color.black.opacity(0.1), lineWidth: 0.5)
-                                )
-                            } else {
-                                Color.clear
-                                    .frame(width: 120, height: 60)
-                            }
+                            lessonCell(x: lessonNumber, y: day.id)
                         }
                     }
                 }
@@ -134,6 +106,39 @@ struct SchedulePrintView: View {
 
     private func lessonFor(x: Int, y: Int) -> Lesson? {
         schedule.data.data.first { $0.x == x && $0.y == y }
+    }
+
+    @ViewBuilder
+    private func lessonCell(x: Int, y: Int) -> some View {
+        let lesson = lessonFor(x: x, y: y)
+        if let lesson {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(lesson.subject)
+                    .font(.system(size: 10, weight: .bold))
+                    .lineLimit(2)
+                Text(lesson.teacher)
+                    .font(.system(size: 8))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if !lesson.title.isEmpty {
+                    Text(lesson.title)
+                        .font(.system(size: 8))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(4)
+            .frame(width: 120, height: 60, alignment: .topLeading)
+            .background(colorMode ? Color.blue.opacity(0.05) : Color.gray.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(colorMode ? Color.blue.opacity(0.2) : Color.black.opacity(0.1), lineWidth: 0.5)
+            )
+        } else {
+            Color.clear
+                .frame(width: 120, height: 60)
+        }
     }
 
     private func timeText(for x: Int) -> String {

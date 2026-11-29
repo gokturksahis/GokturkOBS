@@ -7,18 +7,55 @@ on:
       - 'v*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm numarası (ör. 1.2.0 veya v1.2.0)'
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: macos-26
     timeout-minutes: 30
+    outputs:
+      version_tag: ${{ steps.release_version.outputs.tag }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate release version
+        if: github.event_name == 'workflow_dispatch'
+        id: release_version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run manual releases from the main branch."
+            exit 1
+          fi
+          version="${REQUESTED_VERSION#v}"
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Enter a version like 1.2.0 or v1.2.0."
+            exit 1
+          fi
+          tag="v$version"
+          if git ls-remote --exit-code --refs origin "refs/tags/$tag"; then
+            echo "::error::Tag $tag already exists. Choose a new version."
+            exit 1
+          else
+            result=$?
+            if [[ "$result" != 2 ]]; then
+              echo "::error::Unable to check existing tags."
+              exit "$result"
+            fi
+          fi
+          printf 'tag=%s\nversion=%s\n' "$tag" "$version" >> "$GITHUB_OUTPUT"
 
       - name: Remove missing legacy resources from project
         run: |
@@ -35,15 +72,21 @@ jobs:
         run: xcodebuild -version
 
       - name: Build unsigned macOS app
+        env:
+          RELEASE_VERSION: ${{ steps.release_version.outputs.version }}
         run: |
           set -o pipefail
+          version_args=()
+          if [[ -n "$RELEASE_VERSION" ]]; then
+            version_args+=("MARKETING_VERSION=$RELEASE_VERSION")
+          fi
           xcodebuild \
             -project GokturkOBS.xcodeproj \
             -scheme GokturkOBS \
             -configuration Release \
             -destination 'generic/platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/GokturkOBS-build" \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=NO "${version_args[@]}" \
             build
 
       - name: Create DMG installer
@@ -67,14 +110,50 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Download verified DMG
+        uses: actions/download-artifact@v4
+        with:
+          name: GokturkOBS-macOS-unsigned-DMG
+          path: dist
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          MANUAL_TAG: ${{ needs.build.outputs.version_tag }}
+          REF_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" "$RUNNER_TEMP/GokturkOBS-macOS-unsigned.dmg" \
-            --title "GokturkOBS $TAG" \
+          set -euo pipefail
+          dmg="dist/GokturkOBS-macOS-unsigned.dmg"
+          test -s "$dmg"
+
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$MANUAL_TAG"
+            [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            release_tags="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')"
+            if grep -Fxq -- "$tag" <<< "$release_tags"; then
+              echo "::error::Release $tag already exists. Choose a new version."
+              exit 1
+            fi
+            # Creating the ref atomically prevents a concurrent run from reusing this tag.
+            gh api --method POST "repos/$GH_REPO/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --silent
+          else
+            tag="$REF_TAG"
+          fi
+
+          gh release create "$tag" "$dmg" \
+            --title "GokturkOBS $tag" \
             --generate-notes \
             --verify-tag
