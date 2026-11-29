@@ -42,9 +42,10 @@ final class BackgroundRefreshService: ObservableObject {
 
     func startNetworkMonitoring() {
         monitor.pathUpdateHandler = { [weak self] path in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
                 // WiFi ve metered olmayan bağlantı
-                self?.isOnWiFi = path.usesInterfaceType(.wifi) && !path.isExpensive
+                self.isOnWiFi = path.usesInterfaceType(.wifi) && !path.isExpensive
             }
         }
         monitor.start(queue: DispatchQueue.global(qos: .background))
@@ -78,8 +79,8 @@ final class BackgroundRefreshService: ObservableObject {
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: "com.gokturk.gokturkobs.refresh",
             using: nil
-        ) { task in
-            self.handleBackgroundRefresh(task: task as! BGAppRefreshTask)
+        ) { [weak self] task in
+            self?.handleBackgroundRefresh(task: task as! BGAppRefreshTask)
         }
     }
 

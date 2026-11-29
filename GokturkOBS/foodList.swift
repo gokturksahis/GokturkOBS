@@ -1276,7 +1276,7 @@ extension OBSClient {
 }
 
 struct FoodListView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
 
     var body: some View {
         FoodListContent(
@@ -1414,8 +1414,6 @@ private struct ParsedFoodMenuView: View {
                 Divider()
                 if let summary, !summary.isEmpty {
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(.secondary)
                         Text(summary)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)

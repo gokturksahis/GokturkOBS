@@ -571,9 +571,16 @@ struct ExamSubjectResult: Identifiable {
 
     var answerCountsMatchSummary: Bool? {
         guard !questions.isEmpty else { return nil }
-        let correctAnswers = questions.filter { $0.status == .correct }.count
-        let wrongAnswers = questions.filter { $0.status == .wrong }.count
-        let blankAnswers = questions.filter { $0.status == .blank }.count
+        var correctAnswers = 0
+        var wrongAnswers = 0
+        var blankAnswers = 0
+        for question in questions {
+            switch question.status {
+            case .correct: correctAnswers += 1
+            case .wrong: wrongAnswers += 1
+            case .blank: blankAnswers += 1
+            }
+        }
         return correctAnswers == correct && wrongAnswers == wrong && blankAnswers == blank
     }
 }
@@ -600,7 +607,7 @@ private extension Dictionary where Key == String, Value == JSONValue {
 }
 
 struct ExamsView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @State private var showingComparison = false
 
     var body: some View {
@@ -778,7 +785,7 @@ struct ExamsView: View {
 
 private struct ExamComparisonPopover: View {
     let exams: [StudentExam]
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @Binding var isPresented: Bool
     @State private var selectedIDs: Set<String> = []
     @State private var result: ExamComparisonResult?
@@ -1096,7 +1103,7 @@ struct ExamDetailView: View {
     }
 
     let exam: StudentExam
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @State private var section: Section = .results
 
     var body: some View {

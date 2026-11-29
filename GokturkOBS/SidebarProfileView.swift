@@ -36,6 +36,7 @@ struct AppSidebarView: View {
     let openFoodListPDF: () -> Void
     let toggleNotifications: () -> Void
     let toggleBackgroundRefresh: () -> Void
+    let exportData: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,7 +60,7 @@ struct AppSidebarView: View {
                     Label("Ödev Kontrol & Kitap", systemImage: "book.closed.fill")
                         .tag(AppSection.homeworkCheck)
                     Button {
-                        openFoodListPDF()
+                        selection = .foodList
                     } label: {
                         Label("Yemek Listesi", systemImage: "fork.knife")
                     }
@@ -74,10 +75,6 @@ struct AppSidebarView: View {
                         .tag(AppSection.announcements)
                     Label("Etkinlikler", systemImage: "calendar.day.timeline.left")
                         .tag(AppSection.events)
-                    if UserDefaults.standard.bool(forKey: "appleIntelligenceEnabled") {
-                        Label("Apple Intelligence", systemImage: "apple.intelligence")
-                            .tag(AppSection.appleIntelligence)
-                    }
                 }
             }
 
@@ -92,7 +89,8 @@ struct AppSidebarView: View {
                 switchAccount: switchAccount,
                 openFoodListParse: { selection = .foodList },
                 toggleNotifications: toggleNotifications,
-                toggleBackgroundRefresh: toggleBackgroundRefresh
+                toggleBackgroundRefresh: toggleBackgroundRefresh,
+                exportData: exportData
             )
         }
     }
@@ -108,6 +106,7 @@ private struct SidebarProfileView: View {
     let openFoodListParse: () -> Void
     let toggleNotifications: () -> Void
     let toggleBackgroundRefresh: () -> Void
+    let exportData: () -> Void
     @State private var isHovering = false
 
     var body: some View {
@@ -149,13 +148,6 @@ private struct SidebarProfileView: View {
                 }
                 Divider()
                 Toggle(isOn: Binding(
-                    get: { UserDefaults.standard.bool(forKey: "appleIntelligenceEnabled") },
-                    set: { UserDefaults.standard.set($0, forKey: "appleIntelligenceEnabled") }
-                )) {
-                    Label("Apple Intelligence", systemImage: "apple.intelligence")
-                }
-                Divider()
-                Toggle(isOn: Binding(
                     get: { UserDefaults.standard.bool(forKey: "notificationsEnabled") },
                     set: { _ in toggleNotifications() }
                 )) {
@@ -166,6 +158,10 @@ private struct SidebarProfileView: View {
                     set: { _ in toggleBackgroundRefresh() }
                 )) {
                     Label("Arka Plan Yenileme", systemImage: "arrow.triangle.2.circlepath")
+                }
+                Divider()
+                Button(action: exportData) {
+                    Label("Verileri Dışa Aktar (Gizli)", systemImage: "square.and.arrow.up")
                 }
                 Divider()
                 Toggle(isOn: $isScreenshotMode) {

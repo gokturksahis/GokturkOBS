@@ -199,18 +199,26 @@ public struct CafeteriaDay: Identifiable, Codable, Equatable, Hashable, Sendable
         self.rawText = rawText
     }
 
-    public var formattedDateString: String {
+    private static let longDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "tr_TR")
         formatter.dateFormat = "d MMMM yyyy"
-        return formatter.string(from: date)
-    }
+        return formatter
+    }()
 
-    public var shortDateString: String {
+    private static let shortDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "tr_TR")
         formatter.dateFormat = "d MMM"
-        return formatter.string(from: date)
+        return formatter
+    }()
+
+    public var formattedDateString: String {
+        Self.longDateFormatter.string(from: date)
+    }
+
+    public var shortDateString: String {
+        Self.shortDateFormatter.string(from: date)
     }
 }
 

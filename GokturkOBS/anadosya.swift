@@ -1,5 +1,7 @@
 import SwiftUI
 import Foundation
+import Observation
+import Charts
 #if os(macOS)
 import AppKit
 #endif
@@ -55,50 +57,51 @@ extension View {
 }
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published var username = ""
-    @Published var password = ""
-    @Published var portalAddress = UserDefaults.standard.string(forKey: "portalBaseURL") ?? defaultPortalURL
-    @Published var schedule: LessonSchedule?
-    @Published var homework: [Homework] = []
-    @Published var examDashboard: ExamDashboard?
-    @Published var announcements: [PortalRecord] = []
-    @Published var examReport: ExamSchoolReport?
-    @Published var isLoadingExamReport = false
-    @Published var examReportError: String?
-    @Published var taramalar: [TaramaExam] = []
-    @Published var taramaDetail: TaramaDetail?
-    @Published var taramaSubjectAnalysis: [TaramaSubjectAnalysis] = []
-    @Published var isLoadingTaramalar = false
-    @Published var isLoadingTaramaDetail = false
-    @Published var isLoadingTaramaAnalysis = false
-    @Published var taramalarError: String?
-    @Published var taramaDetailError: String?
-    @Published var taramaAnalysisError: String?
-    @Published var homeworkDetail: HomeworkDetail?
-    @Published var isLoadingHomeworkDetail = false
-    @Published var homeworkDetailError: String?
-    @Published var foodListState: FoodListLoadState = .idle
-    @Published private(set) var mealDays: [MealDay] = []
-    @Published private(set) var foodMenuAnalyses: [FoodMenuDay.ID: FoodMenuAnalysisDay] = [:]
-    @Published var isAnalyzingFoodMenu = false
-    @Published var foodMenuSummary: String?
-    @Published var foodListSelectedDayID: FoodMenuDay.ID?
-    @Published var isLoadingSchedule = true
-    @Published var isLoadingHomework = true
-    @Published var isLoadingExams = true
-    @Published var scheduleError: String?
-    @Published var homeworkError: String?
-    @Published var examsError: String?
-    @Published var studentProfile: StudentProfile?
-    @Published var studentProfileImage: PlatformImage?
-    @Published var isLoadingStudentProfile = false
-    @Published var isLoading = true
-    @Published var isLoggingIn = false
-    @Published var youAreCooked = true
-    @Published var authenticated = false
-    @Published var error: String?
-    @Published var isScreenshotMode = UserDefaults.standard.bool(forKey: "isScreenshotMode") {
+@Observable
+final class AppModel {
+    var username = ""
+    var password = ""
+    var portalAddress = UserDefaults.standard.string(forKey: "portalBaseURL") ?? defaultPortalURL
+    var schedule: LessonSchedule?
+    var homework: [Homework] = []
+    var examDashboard: ExamDashboard?
+    var announcements: [PortalRecord] = []
+    var examReport: ExamSchoolReport?
+    var isLoadingExamReport = false
+    var examReportError: String?
+    var taramalar: [TaramaExam] = []
+    var taramaDetail: TaramaDetail?
+    var taramaSubjectAnalysis: [TaramaSubjectAnalysis] = []
+    var isLoadingTaramalar = false
+    var isLoadingTaramaDetail = false
+    var isLoadingTaramaAnalysis = false
+    var taramalarError: String?
+    var taramaDetailError: String?
+    var taramaAnalysisError: String?
+    var homeworkDetail: HomeworkDetail?
+    var isLoadingHomeworkDetail = false
+    var homeworkDetailError: String?
+    var foodListState: FoodListLoadState = .idle
+    private(set) var mealDays: [MealDay] = []
+    private(set) var foodMenuAnalyses: [FoodMenuDay.ID: FoodMenuAnalysisDay] = [:]
+    var isAnalyzingFoodMenu = false
+    var foodMenuSummary: String?
+    var foodListSelectedDayID: FoodMenuDay.ID?
+    var isLoadingSchedule = true
+    var isLoadingHomework = true
+    var isLoadingExams = true
+    var scheduleError: String?
+    var homeworkError: String?
+    var examsError: String?
+    var studentProfile: StudentProfile?
+    var studentProfileImage: PlatformImage?
+    var isLoadingStudentProfile = false
+    var isLoading = true
+    var isLoggingIn = false
+    var youAreCooked = true
+    var authenticated = false
+    var error: String?
+    var isScreenshotMode = UserDefaults.standard.bool(forKey: "isScreenshotMode") {
         didSet {
             UserDefaults.standard.set(isScreenshotMode, forKey: "isScreenshotMode")
             client.usesScreenshotData = isScreenshotMode
@@ -107,7 +110,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    @Published var notificationsEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled") {
+    var notificationsEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled") {
         didSet {
             UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
             NotificationService.shared.isEnabled = notificationsEnabled
@@ -125,13 +128,13 @@ final class AppModel: ObservableObject {
     }
 
 
-    @Published var backgroundRefreshEnabled = UserDefaults.standard.bool(forKey: "backgroundRefreshEnabled") {
+    var backgroundRefreshEnabled = UserDefaults.standard.bool(forKey: "backgroundRefreshEnabled") {
         didSet {
             UserDefaults.standard.set(backgroundRefreshEnabled, forKey: "backgroundRefreshEnabled")
             BackgroundRefreshService.shared.isEnabled = backgroundRefreshEnabled
         }
     }
-    @Published var rememberMe = UserDefaults.standard.bool(forKey: "rememberMe") {
+    var rememberMe = UserDefaults.standard.bool(forKey: "rememberMe") {
         didSet {
             UserDefaults.standard.set(rememberMe, forKey: "rememberMe")
             if rememberMe {
@@ -148,20 +151,20 @@ final class AppModel: ObservableObject {
     }
 
     let client = OBSClient()
-    private let keychain = KeychainService()
-    private var homeworkDetailRequestToken: UUID?
-    private var examReportRequestToken: UUID?
-    private var taramalarRequestToken: UUID?
-    private var taramaDetailRequestToken: UUID?
-    private var taramaAnalysisRequestToken: UUID?
-    private var loadedTaramaDetailCode: String?
-    private var loadedTaramaAnalysisCode: String?
-    private var hasAttemptedStudentProfileLoad = false
-    private var hasStarted = false
-    private var attemptedRememberedLogin = false
-    private var foodPhotoPrefetchTask: Task<Void, Never>?
-    private var foodMenuAnalysisTask: Task<Void, Never>?
-    private var suppressRememberedAccountOnce = false
+    @ObservationIgnored private let keychain = KeychainService()
+    @ObservationIgnored private var homeworkDetailRequestToken: UUID?
+    @ObservationIgnored private var examReportRequestToken: UUID?
+    @ObservationIgnored private var taramalarRequestToken: UUID?
+    @ObservationIgnored private var taramaDetailRequestToken: UUID?
+    @ObservationIgnored private var taramaAnalysisRequestToken: UUID?
+    @ObservationIgnored private var loadedTaramaDetailCode: String?
+    @ObservationIgnored private var loadedTaramaAnalysisCode: String?
+    @ObservationIgnored private var hasAttemptedStudentProfileLoad = false
+    @ObservationIgnored private var hasStarted = false
+    @ObservationIgnored private var attemptedRememberedLogin = false
+    @ObservationIgnored private var foodPhotoPrefetchTask: Task<Void, Never>?
+    @ObservationIgnored private var foodMenuAnalysisTask: Task<Void, Never>?
+    @ObservationIgnored private var suppressRememberedAccountOnce = false
 
     init() {
         client.usesScreenshotData = isScreenshotMode
@@ -887,15 +890,20 @@ final class AppModel: ObservableObject {
         return error.localizedDescription
     }
 
-    private static func sortTaramalar(_ exams: [TaramaExam]) -> [TaramaExam] {
+    private static let taramaDateFormatters: [DateFormatter] = {
         let formats = ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
-        let locale = Locale(identifier: "tr_TR")
+        return formats.map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR")
+            formatter.dateFormat = format
+            return formatter
+        }
+    }()
+
+    private static func sortTaramalar(_ exams: [TaramaExam]) -> [TaramaExam] {
         func date(_ text: String?) -> Date? {
             guard let text else { return nil }
-            for format in formats {
-                let formatter = DateFormatter()
-                formatter.locale = locale
-                formatter.dateFormat = format
+            for formatter in taramaDateFormatters {
                 if let value = formatter.date(from: text) { return value }
             }
             return nil
@@ -969,6 +977,66 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func exportAllData() async {
+        var payload: [String: Any] = [:]
+        payload["username"] = username
+        payload["portalAddress"] = portalAddress
+        payload["authenticated"] = authenticated
+
+        if let schedule, let value = jsonValue(schedule) { payload["schedule"] = value }
+        if let value = jsonValue(homework) { payload["homework"] = value }
+        if let examDashboard, let value = jsonValue(examDashboard) { payload["examDashboard"] = value }
+        if let examReport, let value = jsonValue(examReport) { payload["examReport"] = value }
+        if let value = jsonValue(taramalar) { payload["taramalar"] = value }
+        if let taramaDetail { payload["taramaDetail"] = String(describing: taramaDetail) }
+        payload["taramaSubjectAnalysis"] = taramaSubjectAnalysis.map { String(describing: $0) }
+        if let homeworkDetail, let value = jsonValue(homeworkDetail) { payload["homeworkDetail"] = value }
+        if let studentProfile, let value = jsonValue(studentProfile) { payload["studentProfile"] = value }
+        payload["mealDays"] = mealDays.map { meal in
+            [
+                "date": meal.date,
+                "soup": meal.soup as Any,
+                "mainCourse": meal.mainCourse as Any,
+                "sideDish": meal.sideDish as Any,
+                "dessert": meal.dessert as Any,
+                "additionalItems": meal.additionalItems,
+                "isUncertain": meal.isUncertain
+            ]
+        }
+        payload["foodMenuAnalyses"] = foodMenuAnalyses.mapValues { analysis in
+            [
+                "summary": analysis.summary,
+                "usedAppleIntelligence": analysis.usedAppleIntelligence,
+                "items": analysis.items.map { item in
+                    [
+                        "name": item.name,
+                        "category": String(describing: item.category),
+                        "calories": item.calories as Any,
+                        "allergens": item.allergens,
+                        "dietaryTags": item.dietaryTags.map { String(describing: $0) }
+                    ]
+                }
+            ]
+        }
+        payload["announcements"] = announcements.map { $0.values.mapValues { String(describing: $0) } }
+        payload["foodListState"] = String(describing: foodListState)
+
+        #if os(macOS)
+        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]) {
+            let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+                ?? FileManager.default.homeDirectoryForCurrentUser
+            let url = downloads.appendingPathComponent("GokturkOBS_Export.json")
+            try? data.write(to: url, options: .atomic)
+            print("[GokturkOBS] Exported data to \(url.path)")
+        }
+        #endif
+    }
+
+    private func jsonValue<T: Encodable>(_ value: T) -> Any? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data)
+    }
+
     func logout() {
         UserDefaults.standard.set(true, forKey: "didManuallyLogout")
         client.disableRecovery()
@@ -1024,8 +1092,9 @@ final class AppModel: ObservableObject {
 }
 
 struct HomeworkView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @State private var selectedHomework: Homework?
+    @State private var showSummary = false
 
     var body: some View {
         NavigationStack {
@@ -1051,16 +1120,427 @@ struct HomeworkView: View {
                 }
             }
             .navigationTitle("Ödevler")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showSummary = true
+                    } label: {
+                        Label("Özet", systemImage: "chart.pie")
+                    }
+                    .disabled(model.homework.isEmpty)
+                }
+            }
             .sheet(item: $selectedHomework) { homework in
                 HomeworkDetailSheet(homework: homework, model: model)
+            }
+        }
+        .sheet(isPresented: $showSummary) {
+            HomeworkSummarySheet(homework: model.homework)
+        }
+    }
+}
+
+private struct HomeworkSummarySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    let homework: [Homework]
+
+    private var lessons: [String] {
+        Array(Set(homework.map { $0.lesson.isEmpty ? "Diğer" : $0.lesson })).sorted()
+    }
+
+    private var completedCount: Int {
+        homework.filter { isCompleted($0) }.count
+    }
+
+    private var activeCount: Int {
+        homework.filter(\.isActive).count
+    }
+
+    private var notDoneCount: Int {
+        homework.filter { !isCompleted($0) && $0.isActive }.count
+    }
+
+    private var missingCount: Int {
+        homework.filter { $0.statusName.localizedCaseInsensitiveContains("Eksik") }.count
+    }
+
+    private var streak: Int {
+        let sorted = homework
+            .filter(isCompleted)
+            .sorted { parseDate($0.endDate) ?? .distantPast < parseDate($1.endDate) ?? .distantPast }
+        var current = 0
+        var lastDate: Date?
+        for item in sorted {
+            guard let date = parseDate(item.endDate) else { continue }
+            if let lastDate, date.timeIntervalSince(lastDate) > 86400 * 7 {
+                current = 1
+            } else {
+                current += 1
+            }
+            lastDate = date
+        }
+        return current
+    }
+
+    private var completedFraction: Double {
+        guard !homework.isEmpty else { return 0 }
+        return Double(completedCount) / Double(homework.count)
+    }
+
+    private var missingFraction: Double {
+        guard !homework.isEmpty else { return 0 }
+        return Double(missingCount) / Double(homework.count)
+    }
+
+    var body: some View {
+        NavigationStack {
+            GeometryReader { geometry in
+                ScrollView {
+                    let width = geometry.size.width
+                    let compact = horizontalSizeClass == .compact
+                    let landscapePhone = verticalSizeClass == .compact
+                    let padding: CGFloat = compact ? 16 : 24
+
+                    VStack(alignment: .leading, spacing: compact ? 16 : 20) {
+                        SummaryCardsGrid(
+                            metrics: metrics,
+                            columns: cardColumns(for: width, compact: compact)
+                        )
+
+                        LessonChartsGrid(
+                            lessons: lessonSummaries,
+                            columns: chartColumns(for: width, compact: compact, landscapePhone: landscapePhone),
+                            compact: compact
+                        )
+                    }
+                    .padding(padding)
+                    .padding(.bottom, 8)
+                }
+            }
+            .navigationTitle("Ödev Özeti")
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Kapat") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .modifier(MacSheetFrame())
+    }
+
+    private var metrics: SummaryMetrics {
+        SummaryMetrics(
+            streak: streak,
+            active: activeCount,
+            notDone: notDoneCount,
+            completedFraction: completedFraction,
+            missingFraction: missingFraction
+        )
+    }
+
+    private var lessonSummaries: [LessonSummary] {
+        lessons.map { LessonSummary(lesson: $0, statuses: statusCounts(for: $0)) }
+    }
+
+    private func cardColumns(for width: CGFloat, compact: Bool) -> Int {
+        if compact { return 2 }
+        return min(5, max(2, Int(width / 200)))
+    }
+
+    private func chartColumns(for width: CGFloat, compact: Bool, landscapePhone: Bool) -> Int {
+        if landscapePhone { return min(2, max(1, Int(width / 300))) }
+        if compact { return 1 }
+        return min(4, max(1, Int(width / 250)))
+    }
+
+    private func isCompleted(_ item: Homework) -> Bool {
+        if item.status == 2 { return true }
+        let status = item.statusName
+        return status.localizedCaseInsensitiveContains("Yapıldı")
+            || status.localizedCaseInsensitiveContains("Tamamlandı")
+            || status.localizedCaseInsensitiveContains("Teslim")
+            || status.localizedCaseInsensitiveContains("Değerlendirildi")
+    }
+
+    private func statusCounts(for lesson: String) -> [StatusCount] {
+        let items = homework.filter { ($0.lesson.isEmpty ? "Diğer" : $0.lesson) == lesson }
+        return Dictionary(grouping: items, by: \.statusName)
+            .map { StatusCount(status: $0.key.isEmpty ? "Diğer" : $0.key, count: $0.value.count) }
+            .sorted {
+                if $0.count != $1.count { return $0.count > $1.count }
+                return $0.status < $1.status
+            }
+    }
+
+    private static let dateFormatters: [DateFormatter] = {
+        let formats = ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
+        return formats.map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR_POSIX")
+            formatter.dateFormat = format
+            return formatter
+        }
+    }()
+
+    private func parseDate(_ value: String) -> Date? {
+        for formatter in Self.dateFormatters {
+            if let date = formatter.date(from: value) { return date }
+        }
+        return nil
+    }
+}
+
+private struct LessonChartCard: View {
+    let lesson: String
+    let items: [StatusCount]
+    let compact: Bool
+    @State private var hovered: StatusCount?
+
+    var body: some View {
+        GroupBox(lesson) {
+            VStack(alignment: .leading, spacing: 8) {
+                Chart(items) { item in
+                    SectorMark(angle: .value("Adet", item.count), innerRadius: .ratio(0.55))
+                        .foregroundStyle(item.tint)
+                }
+                .chartLegend(.hidden)
+                .accessibilityHidden(true)
+                .chartOverlay { proxy in
+                    GeometryReader { geo in
+                        Rectangle()
+                            .fill(.clear)
+                            .contentShape(Rectangle())
+                            .onContinuousHover { phase in
+                                let next: StatusCount?
+                                switch phase {
+                                case .active(let location):
+                                    next = item(at: location, proxy: proxy, geometry: geo)
+                                case .ended:
+                                    next = nil
+                                @unknown default:
+                                    next = nil
+                                }
+                                if next?.id != hovered?.id {
+                                    hovered = next
+                                }
+                            }
+                            .onTapGesture { location in
+                                if let tapped = item(at: location, proxy: proxy, geometry: geo),
+                                   tapped.id != hovered?.id {
+                                    hovered = tapped
+                                }
+                            }
+                    }
+                }
+                .frame(height: compact ? 150 : 170)
+                .overlay(alignment: .topTrailing) {
+                    if let hovered {
+                        Text("\(hovered.status): \(hovered.count)")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(.thinMaterial, in: Capsule())
+                            .padding(4)
+                            .allowsHitTesting(false)
+                    }
+                }
+
+                StatusLegend(items: items, compact: compact)
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func item(at location: CGPoint, proxy: ChartProxy, geometry: GeometryProxy) -> StatusCount? {
+        guard let plotFrame = proxy.plotFrame else { return nil }
+        let rect = geometry[plotFrame]
+        guard rect.width > 0, rect.height > 0, rect.contains(location) else { return nil }
+
+        let dx = location.x - rect.midX
+        let dy = location.y - rect.midY
+        var degrees = atan2(dy, dx) * 180 / .pi
+        degrees = (degrees + 90).truncatingRemainder(dividingBy: 360)
+        if degrees < 0 { degrees += 360 }
+
+        let total = items.reduce(0) { $0 + $1.count }
+        guard total > 0 else { return nil }
+        let target = degrees / 360 * Double(total)
+
+        var cumulative = 0.0
+        for item in items {
+            cumulative += Double(item.count)
+            if target <= cumulative { return item }
+        }
+        return items.last
+    }
+}
+
+private struct StatusLegend: View {
+    let items: [StatusCount]
+    let compact: Bool
+
+    var body: some View {
+        if compact {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 120), spacing: 6)],
+                alignment: .leading,
+                spacing: 6
+            ) {
+                rows
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 3) {
+                rows
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        ForEach(items) { item in
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(item.tint)
+                    .frame(width: 8, height: 8)
+                Text("\(item.status): \(item.count)")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct SummaryMetrics {
+    let streak: Int
+    let active: Int
+    let notDone: Int
+    let completedFraction: Double
+    let missingFraction: Double
+}
+
+private struct SummaryCardsGrid: View {
+    let metrics: SummaryMetrics
+    let columns: Int
+
+    var body: some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns),
+            spacing: 12
+        ) {
+            SummaryCard(title: "Streak", value: "\(metrics.streak)", subtitle: "tamamlanan ödev")
+            SummaryCard(title: "Aktif Ödevler", value: "\(metrics.active)", subtitle: "aktif")
+            SummaryCard(title: "Yapılmayan", value: "\(metrics.notDone)", subtitle: "yapılmadı")
+            SummaryCard(
+                title: "Tamamlanan %",
+                value: metrics.completedFraction.formatted(.percent.precision(.fractionLength(0))),
+                subtitle: "yapılan"
+            )
+            SummaryCard(
+                title: "Eksik %",
+                value: metrics.missingFraction.formatted(.percent.precision(.fractionLength(0))),
+                subtitle: "eksik"
+            )
+        }
+    }
+}
+
+private struct LessonSummary: Identifiable {
+    var id: String { lesson }
+    let lesson: String
+    let statuses: [StatusCount]
+}
+
+private struct LessonChartsGrid: View {
+    let lessons: [LessonSummary]
+    let columns: Int
+    let compact: Bool
+
+    var body: some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: columns),
+            alignment: .leading,
+            spacing: 16
+        ) {
+            ForEach(lessons) { lesson in
+                LessonChartCard(lesson: lesson.lesson, items: lesson.statuses, compact: compact)
             }
         }
     }
 }
 
+private struct MacSheetFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.frame(minWidth: 900, idealWidth: 1100, minHeight: 650, idealHeight: 760)
+        #else
+        content
+        #endif
+    }
+}
+
+private struct SummaryCard: View {
+    let title: String
+    let value: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(value)
+                .font(.title2.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(subtitle)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct StatusCount: Identifiable {
+    var id: String { status }
+    let status: String
+    let count: Int
+
+    var tint: Color {
+        let normalized = status
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased(with: Locale(identifier: "tr_TR"))
+        if normalized.contains("yapılmadı") { return .red }
+        if normalized.contains("eksik") { return .yellow }
+        if normalized.contains("gelmedi") { return .orange }
+        if normalized.contains("değerlendirilmedi") { return .gray }
+        if normalized.contains("yapıldı")
+            || normalized.contains("tamamlandı")
+            || normalized.contains("teslim") {
+            return .green
+        }
+        return .blue
+    }
+}
+
+
 private struct HomeworkDetailSheet: View {
     let homework: Homework
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -1099,6 +1579,25 @@ private struct HomeworkDetailSheet: View {
 
 private struct HomeworkRowView: View {
     let homework: Homework
+
+    private static let dateFormatters: [DateFormatter] = {
+        let formats = [
+            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+            "yyyy-MM-dd'T'HH:mm:ssZ",
+            "yyyy-MM-dd HH:mm:ss",
+            "dd.MM.yyyy HH:mm",
+            "dd/MM/yyyy HH:mm",
+            "yyyy-MM-dd",
+            "dd.MM.yyyy",
+            "dd/MM/yyyy"
+        ]
+        return formats.map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR_POSIX")
+            formatter.dateFormat = format
+            return formatter
+        }
+    }()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -1174,21 +1673,7 @@ private struct HomeworkRowView: View {
     }
 
     private var parsedEndDate: Date? {
-        let formats = [
-            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
-            "yyyy-MM-dd'T'HH:mm:ssZ",
-            "yyyy-MM-dd HH:mm:ss",
-            "dd.MM.yyyy HH:mm",
-            "dd/MM/yyyy HH:mm",
-            "yyyy-MM-dd",
-            "dd.MM.yyyy",
-            "dd/MM/yyyy"
-        ]
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "tr_TR_POSIX")
-
-        for format in formats {
-            formatter.dateFormat = format
+        for formatter in Self.dateFormatters {
             if let date = formatter.date(from: homework.endDate) {
                 return date
             }
@@ -1199,7 +1684,7 @@ private struct HomeworkRowView: View {
 
 private struct HomeworkDetailView: View {
     let homework: Homework
-    @ObservedObject var model: AppModel
+    let model: AppModel
 
     var body: some View {
         Group {
@@ -1369,7 +1854,7 @@ private struct HomeworkDetailView: View {
 
 private struct HomeworkFileDownloadRow: View {
     let file: HomeworkFile
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @State private var isDownloading = false
     @State private var savedFilename: String?
     @State private var errorMessage: String?
@@ -1435,19 +1920,23 @@ enum AppSection: Hashable {
     case announcements
     case events
     case homeworkCheck
-    case appleIntelligence
     case profile
 }
 
 struct MainView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selection: AppSection? = .home
+    @State private var showMoreSheet = false
 
     var body: some View {
         GeometryReader { proxy in
             let maximumSidebarWidth = min(320, max(180, proxy.size.width * 0.34))
             let idealSidebarWidth = min(sidebarContentWidth, maximumSidebarWidth)
 
+            if horizontalSizeClass == .compact {
+                CompactTabRoot(model: model, selection: $selection)
+            } else {
             NavigationSplitView {
             AppSidebarView(
                 selection: $selection,
@@ -1465,6 +1954,8 @@ struct MainView: View {
                 model.notificationsEnabled.toggle()
             } toggleBackgroundRefresh: {
                 model.backgroundRefreshEnabled.toggle()
+            } exportData: {
+                Task { await model.exportAllData() }
             }
             .navigationTitle("GöktürkOBS")
             .task {
@@ -1513,8 +2004,6 @@ struct MainView: View {
                         EventsView(client: model.client)
                     case .homeworkCheck:
                         HomeworkCheckView(model: model)
-                    case .appleIntelligence:
-                        AppleIntelligenceView(model: model)
                     case .profile:
                         ProfileDetailView(
                             profile: model.studentProfile,
@@ -1541,6 +2030,39 @@ struct MainView: View {
             }
             }
             .navigationSplitViewStyle(.balanced)
+            }
+        }
+    }
+
+    private func titleFor(_ section: AppSection) -> String {
+        switch section {
+        case .schedule: "Ders Programı"
+        case .taramalar: "Taramalar"
+        case .foodList: "Yemek Listesi"
+        case .messages: "Mesajlar"
+        case .attendance: "Devamsızlık"
+        case .teachers: "Öğretmenlerim"
+        case .announcements: "Duyurular"
+        case .events: "Etkinlikler"
+        case .homeworkCheck: "Ödev Kontrol & Kitap"
+        case .profile: "Profil"
+        default: "Bölüm"
+        }
+    }
+
+    private func imageFor(_ section: AppSection) -> String {
+        switch section {
+        case .schedule: "calendar"
+        case .taramalar: "checklist"
+        case .foodList: "fork.knife"
+        case .messages: "envelope"
+        case .attendance: "calendar.badge.exclamationmark"
+        case .teachers: "person.2"
+        case .announcements: "megaphone"
+        case .events: "calendar.day.timeline.left"
+        case .homeworkCheck: "book.closed.fill"
+        case .profile: "person.crop.circle"
+        default: "ellipsis"
         }
     }
 
@@ -1891,8 +2413,6 @@ private struct ScreenshotProtectedSectionView: View {
                 .init(icon: "person.crop.circle.fill", title: "Göktürk", subtitle: "7-A sınıfı", detail: "Öğrenci no: 1234"),
                 .init(icon: "building.2.fill", title: "Özel Tedem Ortaokulu", subtitle: "2026–2027 Eğitim Yılı", detail: "Ortaokul öğrencisi")
             ]
-        case .appleIntelligence:
-            []
         case .homeworkCheck:
             []
         case .home, nil:
@@ -1913,7 +2433,6 @@ private struct ScreenshotProtectedSectionView: View {
         case .announcements: "Duyurular"
         case .events: "Etkinlikler"
         case .homeworkCheck: "Ödev Kontrol & Kitap"
-        case .appleIntelligence: "Apple Intelligence"
         case .profile: "Profil"
         case .home: "Ana Sayfa"
         case nil: "Bölüm"
@@ -1933,7 +2452,6 @@ private struct ScreenshotProtectedSectionView: View {
         case .announcements: "megaphone"
         case .events: "calendar.day.timeline.left"
         case .homeworkCheck: "book.closed.fill"
-        case .appleIntelligence: "apple.intelligence"
         case .profile: "person.crop.circle"
         case .home: "house"
         case nil: "eye.slash"
@@ -1982,7 +2500,7 @@ private struct ScreenshotRecordCard: View {
 }
 
 struct RootView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @AppStorage("appAppearance") private var appearance = AppAppearance.system.rawValue
 
     var body: some View {
@@ -2004,7 +2522,7 @@ struct RootView: View {
 
 @main
 struct GokturkOBSApp: App {
-    @StateObject private var model = AppModel()
+    @State private var model = AppModel()
 
     var body: some Scene {
         WindowGroup {
@@ -2016,5 +2534,168 @@ struct GokturkOBSApp: App {
             }
         }
         .windowResizability(.contentMinSize)
+    }
+}
+
+
+private struct CompactBottomBar: View {
+    @Binding var selection: AppSection?
+    @Binding var showMore: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            bottomButton(title: "Ana Sayfa", systemImage: "house", section: .home)
+            bottomButton(title: "Ödevler", systemImage: "book", section: .homework)
+            bottomButton(title: "Sınavlar", systemImage: "graduationcap", section: .practiceExams)
+            Button {
+                showMore = true
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "ellipsis.circle")
+                    Text("Daha Fazla").font(.caption2)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .background(.ultraThinMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private func bottomButton(title: String, systemImage: String, section: AppSection) -> some View {
+        Button {
+            selection = section
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                Text(title).font(.caption2)
+            }
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(selection == section ? Color.accentColor : Color.primary)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+
+private struct CompactTabRoot: View {
+    enum Tab { case home, homework, exams, more }
+    let model: AppModel
+    @Binding var selection: AppSection?
+    @State private var selectedTab: Tab = .home
+    @State private var morePath: [AppSection] = []
+
+    private var selectionBinding: Binding<AppSection?> {
+        Binding(get: { selection }, set: { newValue in
+            guard let newValue else { selection = nil; return }
+            switch newValue {
+            case .home: selectedTab = .home
+            case .homework: selectedTab = .homework
+            case .practiceExams: selectedTab = .exams
+            default:
+                selectedTab = .more
+                morePath = [newValue]
+            }
+            selection = newValue
+        })
+    }
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            HomeDashboardView(model: model, selection: selectionBinding)
+                .tabItem { Label("Ana Sayfa", systemImage: "house") }
+                .tag(Tab.home)
+
+            HomeworkView(model: model)
+                .tabItem { Label("Ödevler", systemImage: "book") }
+                .tag(Tab.homework)
+
+            ExamsView(model: model)
+                .tabItem { Label("Sınavlar", systemImage: "graduationcap") }
+                .tag(Tab.exams)
+
+            NavigationStack {
+                List {
+                    ForEach([AppSection.schedule, .taramalar, .foodList, .messages, .attendance, .teachers, .announcements, .events, .homeworkCheck, .profile], id: \.self) { section in
+                        NavigationLink {
+                            detail(for: section)
+                        } label: {
+                            Label(title(for: section), systemImage: image(for: section))
+                        }
+                    }
+                }
+                .navigationTitle("Daha Fazla")
+            }
+            .tabItem { Label("Daha Fazla", systemImage: "ellipsis") }
+            .tag(Tab.more)
+        }
+    }
+
+    private func title(for section: AppSection) -> String {
+        switch section {
+        case .schedule: "Ders Programı"
+        case .taramalar: "Taramalar"
+        case .foodList: "Yemek Listesi"
+        case .messages: "Mesajlar"
+        case .attendance: "Devamsızlık"
+        case .teachers: "Öğretmenlerim"
+        case .announcements: "Duyurular"
+        case .events: "Etkinlikler"
+        case .homeworkCheck: "Ödev Kontrol & Kitap"
+        case .profile: "Profil"
+        default: "Bölüm"
+        }
+    }
+
+    private func image(for section: AppSection) -> String {
+        switch section {
+        case .schedule: "calendar"
+        case .taramalar: "checklist"
+        case .foodList: "fork.knife"
+        case .messages: "envelope"
+        case .attendance: "calendar.badge.exclamationmark"
+        case .teachers: "person.2"
+        case .announcements: "megaphone"
+        case .events: "calendar.day.timeline.left"
+        case .homeworkCheck: "book.closed.fill"
+        case .profile: "person.crop.circle"
+        default: "ellipsis"
+        }
+    }
+
+    @ViewBuilder
+    private func detail(for section: AppSection) -> some View {
+        switch section {
+        case .schedule:
+            if let schedule = model.schedule {
+                ScheduleView(schedule: schedule) { Task { await model.refresh() } }
+            } else {
+                ContentUnavailableView("Ders programı yok", systemImage: "calendar", description: Text(model.error ?? "Gösterilecek ders programı bulunamadı."))
+            }
+        case .taramalar:
+            TaramalarView(model: model)
+        case .foodList:
+            FoodListView(model: model)
+        case .messages:
+            MessagesView(client: model.client)
+        case .attendance:
+            AttendanceView(client: model.client)
+        case .teachers:
+            TeachersView(client: model.client)
+        case .announcements:
+            AnnouncementsView(client: model.client)
+        case .events:
+            EventsView(client: model.client)
+        case .homeworkCheck:
+            HomeworkCheckView(model: model)
+        case .profile:
+            ProfileDetailView(profile: model.studentProfile, image: model.studentProfileImage)
+        default:
+            EmptyView()
+        }
     }
 }

@@ -3,7 +3,7 @@ import Foundation
 
 /// Ödev kontrol saatlerini girip, o gün hangi kitapları getirmen gerektiğini gösteren görünüm.
 struct HomeworkCheckView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
 
     @State private var checkSchedule: [Int: Set<String>] = [:] // day (1-7) -> set of subject names
     @State private var selectedDay: Int = 1

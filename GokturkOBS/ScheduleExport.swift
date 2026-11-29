@@ -23,7 +23,7 @@ struct SchedulePrintView: View {
 
     private var dayColors: [Color] {
         if colorMode {
-            return [Color.blue, Color.green, Color.orange, Color.purple, Color.pink, Color.teal, Color.indigo]
+            return [Color.blue.opacity(0.55), Color.teal.opacity(0.55), Color.indigo.opacity(0.5), Color.cyan.opacity(0.5), Color.mint.opacity(0.5), Color.blue.opacity(0.45), Color.teal.opacity(0.45)]
         } else {
             return [Color.gray, Color.gray, Color.gray, Color.gray, Color.gray, Color.gray, Color.gray]
         }
@@ -36,7 +36,7 @@ struct SchedulePrintView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("DERS PROGRAMI")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundStyle(colorMode ? .blue : .black)
+                         .foregroundStyle(colorMode ? .blue.opacity(0.75) : .black)
                     if let desc = schedule.periodList.first?.description, !desc.isEmpty {
                         Text(desc)
                             .font(.system(size: 12))
@@ -54,7 +54,7 @@ struct SchedulePrintView: View {
 
             // Divider
             Rectangle()
-                .fill(colorMode ? Color.blue.opacity(0.3) : Color.black.opacity(0.2))
+                 .fill(colorMode ? Color.blue.opacity(0.2) : Color.black.opacity(0.2))
                 .frame(height: 2)
                 .padding(.horizontal, 24)
 
@@ -66,7 +66,7 @@ struct SchedulePrintView: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 70, height: 32)
-                        .background(colorMode ? Color.blue : Color.black)
+                         .background(colorMode ? Color.blue.opacity(0.65) : Color.black)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                     ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
                         Text(day.title)
@@ -86,7 +86,7 @@ struct SchedulePrintView: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 70, height: 60)
-                            .background(colorMode ? Color.blue.opacity(0.7) : Color.gray)
+                             .background(colorMode ? Color.blue.opacity(0.45) : Color.gray)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
 
                         ForEach(days) { day in
@@ -109,7 +109,7 @@ struct SchedulePrintView: View {
                                 }
                                 .padding(4)
                                 .frame(width: 120, height: 60, alignment: .topLeading)
-                                .background(colorMode ? Color.blue.opacity(0.08) : Color.gray.opacity(0.1))
+                                 .background(colorMode ? Color.blue.opacity(0.05) : Color.gray.opacity(0.1))
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
@@ -127,19 +127,6 @@ struct SchedulePrintView: View {
             .padding(.vertical, 12)
 
             Spacer()
-
-            // Footer
-            HStack {
-                Text("GokturkOBS ile olusturuldu")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(colorMode ? "Renkli" : "Siyah-Beyaz")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
         }
         .background(Color.white)
         .frame(width: 1100, height: 780)
@@ -200,7 +187,9 @@ enum ScheduleExportHelper {
         printInfo.orientation = .landscape
         printInfo.horizontalPagination = .fit
         printInfo.verticalPagination = .fit
-        let printOp = NSPrintOperation(view: NSImageView(image: image))
+        let imageView = NSImageView(image: image)
+        imageView.frame = NSRect(origin: .zero, size: image.size)
+        let printOp = NSPrintOperation(view: imageView)
         printOp.printInfo = printInfo
         printOp.run()
         #else

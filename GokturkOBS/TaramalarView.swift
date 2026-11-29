@@ -52,7 +52,7 @@ struct TaramaSubjectAnalysisResponse: Decodable {
     }
 }
 
-struct TaramaExam: Decodable, Identifiable, Hashable {
+struct TaramaExam: Codable, Identifiable, Hashable {
     let examType: String
     let examCode: String
     let name: String
@@ -83,6 +83,17 @@ struct TaramaExam: Decodable, Identifiable, Hashable {
         name = values.taramaString(forKey: .sinavAd) ?? "Tarama"
         date = values.taramaString(forKey: .sinavTarih)
         point = values.taramaDouble(forKey: .point)
+    }
+}
+
+extension TaramaExam {
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(examType, forKey: .examType)
+        try container.encode(examCode, forKey: .sinavKod)
+        try container.encode(name, forKey: .sinavAd)
+        try container.encodeIfPresent(date, forKey: .sinavTarih)
+        try container.encodeIfPresent(point, forKey: .point)
     }
 }
 
@@ -213,7 +224,7 @@ struct TaramaAnswer: Identifiable {
 }
 
 struct TaramalarView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
 
     var body: some View {
         NavigationStack {
@@ -287,7 +298,7 @@ private struct TaramaDetailView: View {
     }
 
     let exam: TaramaExam
-    @ObservedObject var model: AppModel
+    let model: AppModel
     @State private var section: Section = .results
 
     var body: some View {
@@ -399,7 +410,10 @@ private struct TaramaResultsView: View {
     private var results: [TaramaLessonResult] { detail.lessons.indices.compactMap(detail.lessonResult) }
 
     var body: some View {
-        ScrollView {
+        let lessonResults = results
+        let participation = detail.participation.filter { ($0.value ?? 0) > 0 }
+
+        return ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text("Netler").font(.title3.weight(.semibold))
                 ScrollView(.horizontal) {
@@ -407,8 +421,8 @@ private struct TaramaResultsView: View {
                         GridRow {
                             Text("Ders"); Text("S.Say"); Text("Doğru"); Text("Yanlış"); Text("Net")
                         }.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
-                            if index == 0 || result.lesson.group != results[index - 1].lesson.group,
+                        ForEach(Array(lessonResults.enumerated()), id: \.element.id) { index, result in
+                            if index == 0 || result.lesson.group != lessonResults[index - 1].lesson.group,
                                let group = result.lesson.group, !group.isEmpty {
                                 GridRow { Text(group).font(.headline).gridCellColumns(5) }
                             }
@@ -426,7 +440,6 @@ private struct TaramaResultsView: View {
                 if !detail.scores.isEmpty {
                     labeledSection("Puan ve Dereceler", values: detail.scores, includeRankings: true)
                 }
-                let participation = detail.participation.filter { ($0.value ?? 0) > 0 }
                 if !participation.isEmpty {
                     labeledSection("Sınava giren öğrenci sayıları", values: participation, includeRankings: false)
                 }
@@ -465,19 +478,21 @@ private struct TaramaResultsView: View {
 private struct TaramaAnswersView: View {
     let detail: TaramaDetail
 
+    private var lessonResults: [TaramaLessonResult] {
+        detail.lessons.indices.compactMap(detail.lessonResult)
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
-                ForEach(detail.lessons.indices, id: \.self) { index in
-                    if let result = detail.lessonResult(at: index) {
-                        let answers = answerRows(index: index, expectedCount: Int(result.questionCount))
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(result.lesson.lesson).font(.title3.weight(.semibold))
-                            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
-                                GridRow { Text("Soru"); Text("Cevap Anahtarı"); Text("Öğrenci Cevabı"); Text("Durum") }
-                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                                ForEach(answers) { answer in TaramaAnswerRow(answer: answer) }
-                            }
+                ForEach(lessonResults) { result in
+                    let answers = answerRows(index: result.index, expectedCount: Int(result.questionCount))
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(result.lesson.lesson).font(.title3.weight(.semibold))
+                        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
+                            GridRow { Text("Soru"); Text("Cevap Anahtarı"); Text("Öğrenci Cevabı"); Text("Durum") }
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            ForEach(answers) { answer in TaramaAnswerRow(answer: answer) }
                         }
                     }
                 }
@@ -520,7 +535,7 @@ private struct TaramaAnswerRow: View {
 }
 
 private struct TaramaAnalysisView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
     let examCode: String
 
     var body: some View {

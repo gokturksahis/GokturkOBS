@@ -284,15 +284,16 @@ struct ScheduleView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    if let pdfData = ScheduleExportHelper.createPDF(schedule: schedule, colorMode: true) {
-                        #if os(macOS)
-                        let savePanel = NSSavePanel()
-                        savePanel.allowedContentTypes = [.pdf]
-                        savePanel.nameFieldStringValue = "Ders Programı.pdf"
-                        if savePanel.runModal() == .OK, let url = savePanel.url {
-                            try? pdfData.write(to: url)
-                        }
-                        #else
+                    Task { @MainActor in
+                        if let pdfData = ScheduleExportHelper.createPDF(schedule: schedule, colorMode: true) {
+                            #if os(macOS)
+                            let savePanel = NSSavePanel()
+                            savePanel.allowedContentTypes = [.pdf]
+                            savePanel.nameFieldStringValue = "Ders Programı.pdf"
+                            if await savePanel.begin() == .OK, let url = savePanel.url {
+                                try? pdfData.write(to: url)
+                            }
+                            #else
                         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("Ders Programı.pdf")
                         try? pdfData.write(to: tempURL)
                         let activityVC = UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
@@ -301,6 +302,7 @@ struct ScheduleView: View {
                             rootVC.present(activityVC, animated: true)
                         }
                         #endif
+                    }
                     }
                 } label: {
                     Label("PDF Olarak Kaydet", systemImage: "doc.badge.plus")

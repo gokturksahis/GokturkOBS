@@ -2,95 +2,89 @@ import SwiftUI
 import Foundation
 
 struct HomeDashboardView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Binding var selection: AppSection?
 
     var body: some View {
         GeometryReader { proxy in
-                    let usesCompactCards = shouldUseCompactCards(availableHeight: proxy.size.height)
+            let usesCompactCards = shouldUseCompactCards(availableHeight: proxy.size.height)
+            let aiAvailable = AppleIntelligenceService.availabilityMessage() == nil
+            let stackSummaryHorizontally = proxy.size.width >= 700
+            let today = Date()
 
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 22) {
-                            HomeDashboardHeader(
-                                date: Date(),
-                                studentName: model.studentProfile?.name,
-                                classID: model.studentProfile?.classId,
-                                studentNumber: model.studentProfile?.stuNo
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HomeDashboardHeader(
+                        date: today,
+                        studentName: model.studentProfile?.name,
+                        classID: model.studentProfile?.classId,
+                        studentNumber: model.studentProfile?.stuNo
+                    )
+
+                    if horizontalSizeClass == .compact {
+                        TodayScheduleSection(
+                            schedule: model.schedule,
+                            isLoading: model.isLoadingSchedule,
+                            errorMessage: model.scheduleError,
+                            isCompact: usesCompactCards
+                        ) {
+                            selection = .schedule
+                        }
+
+                        if aiAvailable {
+                            aiSummaryCards(
+                                usesCompactCards: usesCompactCards,
+                                stackHorizontally: stackSummaryHorizontally
                             )
-
-                if AppleIntelligenceService.availabilityMessage() == nil {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 14) {
-                            FoodSummaryCard(
-                                state: model.foodListState,
-                                schedule: model.schedule,
-                                isCompact: usesCompactCards
-                            ) { dayID in
-                                model.foodListSelectedDayID = dayID
-                                selection = .foodList
-                            }
-                            HomeworkSummaryCard(
-                                homework: model.homework,
-                                isLoading: model.isLoadingHomework,
-                                errorMessage: model.homeworkError,
-                                isCompact: usesCompactCards
-                            ) {
-                                selection = .homework
-                            }
+                        }
+                    } else {
+                        if aiAvailable {
+                            aiSummaryCards(
+                                usesCompactCards: usesCompactCards,
+                                stackHorizontally: stackSummaryHorizontally
+                            )
                         }
 
-                        VStack(spacing: 14) {
-                            FoodSummaryCard(
-                                state: model.foodListState,
-                                schedule: model.schedule,
-                                isCompact: usesCompactCards
-                            ) { dayID in
-                                model.foodListSelectedDayID = dayID
-                                selection = .foodList
-                            }
-                            HomeworkSummaryCard(
-                                homework: model.homework,
-                                isLoading: model.isLoadingHomework,
-                                errorMessage: model.homeworkError,
-                                isCompact: usesCompactCards
-                            ) {
-                                selection = .homework
-                            }
+                        TodayScheduleSection(
+                            schedule: model.schedule,
+                            isLoading: model.isLoadingSchedule,
+                            errorMessage: model.scheduleError,
+                            isCompact: usesCompactCards
+                        ) {
+                            selection = .schedule
+                        }
+                    }
+
+                    LatestExamSection(
+                        dashboard: model.examDashboard,
+                        isLoading: model.isLoadingExams,
+                        errorMessage: model.examsError
+                    ) {
+                        selection = .practiceExams
+                    }
+
+                    HomeworkCheckSummaryCard(model: model) {
+                        selection = .homeworkCheck
+                    }
+
+                    QuickAccessSection { section in
+                        if section == .foodList, !aiAvailable {
+                            Task { await model.openFoodListPDF() }
+                        } else {
+                            selection = section
                         }
                     }
                 }
-
-                TodayScheduleSection(
-                    schedule: model.schedule,
-                    isLoading: model.isLoadingSchedule,
-                    errorMessage: model.scheduleError,
-                    isCompact: usesCompactCards
-                ) {
-                    selection = .schedule
-                }
-
-                LatestExamSection(
-                    dashboard: model.examDashboard,
-                    isLoading: model.isLoadingExams,
-                    errorMessage: model.examsError
-                ) {
-                    selection = .practiceExams
-                }
-
-                            HomeworkCheckSummaryCard(model: model) {
-                                selection = .homeworkCheck
-                            }
-
-                            QuickAccessSection { selection = $0 }
-                        }
-                        .padding(28)
-                        .frame(maxWidth: 980, alignment: .leading)
-                        .frame(maxWidth: .infinity, alignment: .top)
-                    }
+                .padding(28)
+                .frame(maxWidth: 980, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .top)
+            }
         }
         .groupBoxStyle(DashboardGroupBoxStyle())
         .navigationTitle("Ana Sayfa")
         .task {
+            await model.loadSidebarProfile()
             await model.refreshHome()
         }
         .refreshable {
@@ -103,6 +97,32 @@ struct HomeDashboardView: View {
                 } label: {
                     Label("Ana Sayfayı Yenile", systemImage: "arrow.clockwise")
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func aiSummaryCards(usesCompactCards: Bool, stackHorizontally: Bool) -> some View {
+        let layout = stackHorizontally
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+            : AnyLayout(VStackLayout(spacing: 14))
+
+        layout {
+            FoodSummaryCard(
+                state: model.foodListState,
+                schedule: model.schedule,
+                isCompact: usesCompactCards
+            ) { dayID in
+                model.foodListSelectedDayID = dayID
+                selection = .foodList
+            }
+            HomeworkSummaryCard(
+                homework: model.homework,
+                isLoading: model.isLoadingHomework,
+                errorMessage: model.homeworkError,
+                isCompact: usesCompactCards
+            ) {
+                selection = .homework
             }
         }
     }
@@ -121,12 +141,17 @@ private struct ScreenshotHomeDashboardView: View {
     @Binding var selection: AppSection?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                ScreenshotDashboardHeader(date: Date())
+        GeometryReader { proxy in
+            let stackHorizontally = proxy.size.width >= 700
+            let cardLayout = stackHorizontally
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+                : AnyLayout(VStackLayout(spacing: 14))
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    ScreenshotDashboardHeader(date: Date())
+
+                    cardLayout {
                         ScreenshotSummaryCard(
                             title: "Bugünün Ana Yemeği",
                             systemImage: "fork.knife",
@@ -140,22 +165,6 @@ private struct ScreenshotHomeDashboardView: View {
                             detail: "En yakın teslim: 28 Ekim"
                         ) { selection = .homework }
                     }
-
-                    VStack(spacing: 14) {
-                        ScreenshotSummaryCard(
-                            title: "Bugünün Ana Yemeği",
-                            systemImage: "fork.knife",
-                            placeholder: "Fırında Tavuk",
-                            detail: "Bulgur pilavı ve mevsim salata"
-                        ) { selection = .foodList }
-                        ScreenshotSummaryCard(
-                            title: "Aktif Ödevler",
-                            systemImage: "checklist",
-                            placeholder: "3 Aktif Ödev",
-                            detail: "En yakın teslim: 28 Ekim"
-                        ) { selection = .homework }
-                    }
-                }
 
                 ScreenshotScheduleSection { selection = .schedule }
                 ScreenshotExamSection { selection = .practiceExams }
@@ -164,6 +173,7 @@ private struct ScreenshotHomeDashboardView: View {
             .padding(28)
             .frame(maxWidth: 980, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .top)
+        }
         }
     }
 }
@@ -399,10 +409,6 @@ private struct FoodSummaryCard: View {
     let isCompact: Bool
     let action: (FoodMenuDay.ID?) -> Void
 
-    private var displayedDayID: FoodMenuDay.ID? {
-        displayedMeal?.day.id
-    }
-
     private var displayedMeal: FoodDashboardResolver.Meal? {
         guard case .loaded(_, let days) = state else { return nil }
         let schoolDayEnded = schedule.map {
@@ -414,8 +420,8 @@ private struct FoodSummaryCard: View {
         )
     }
 
-    private var mealTitle: String {
-        switch displayedMeal?.dayOffset {
+    private func title(for meal: FoodDashboardResolver.Meal?) -> String {
+        switch meal?.dayOffset {
         case 1: "Yarının Ana Yemeği"
         case let offset? where offset >= 2: "Sonraki Günün Ana Yemeği"
         default: "Bugünün Ana Yemeği"
@@ -423,21 +429,23 @@ private struct FoodSummaryCard: View {
     }
 
     var body: some View {
-        Button {
-            action(displayedDayID)
+        let meal = displayedMeal
+
+        return Button {
+            action(meal?.day.id)
         } label: {
             GroupBox {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label(mealTitle, systemImage: "fork.knife")
+                    Label(title(for: meal), systemImage: "fork.knife")
                         .font(.headline)
 
                     HStack(alignment: .center, spacing: 12) {
-                        if let displayedMeal {
+                        if let meal {
                             FoodPhotoView(
-                                mealName: displayedMeal.mainDish,
+                                mealName: meal.mainDish,
                                 linksToSource: false
                             )
-                            .accessibilityLabel("\(displayedMeal.mainDish) görseli")
+                            .accessibilityLabel("\(meal.mainDish) görseli")
                         }
 
                         FoodSummaryContent(state: state, schedule: schedule)
@@ -609,7 +617,9 @@ private struct HomeworkSummaryCard: View {
     }
 
     var body: some View {
-        Button(action: action) {
+        let active = activeCount
+
+        return Button(action: action) {
             GroupBox {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Aktif Ödevler", systemImage: "checklist")
@@ -625,11 +635,11 @@ private struct HomeworkSummaryCard: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
-                    } else if activeCount == 0 {
+                    } else if active == 0 {
                         Text("Aktif ödev bulunmuyor.")
                             .foregroundStyle(.secondary)
                     } else {
-                        Text(activeCount, format: .number)
+                        Text(active, format: .number)
                             .font(.title.weight(.semibold))
                             .monospacedDigit()
                         Text("aktif ödev")
@@ -653,16 +663,27 @@ private struct HomeworkSummaryCard: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityLabel("Aktif Ödevler, \(activeCount)")
+        .accessibilityLabel("Aktif Ödevler, \(active)")
         .accessibilityHint("Ödevler bölümünü açar")
     }
 }
 
 private enum HomeworkDashboardResolver {
+    private static let completedWords = ["tamamlandı", "teslim edildi", "değerlendirildi", "kapalı", "completed"]
+
+    private static let dateFormatters: [DateFormatter] = {
+        let formats = ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
+        return formats.map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR_POSIX")
+            formatter.dateFormat = format
+            return formatter
+        }
+    }()
+
     static func isActive(_ homework: Homework) -> Bool {
         guard homework.isActive else { return false }
 
-        let completedWords = ["tamamlandı", "teslim edildi", "değerlendirildi", "kapalı", "completed"]
         let normalizedStatus = homework.statusName.folding(
             options: [.caseInsensitive, .diacriticInsensitive],
             locale: Locale(identifier: "tr_TR")
@@ -674,11 +695,7 @@ private enum HomeworkDashboardResolver {
     }
 
     private static func parseDate(_ value: String) -> Date? {
-        let formats = ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "tr_TR_POSIX")
-        for format in formats {
-            formatter.dateFormat = format
+        for formatter in dateFormatters {
             if let date = formatter.date(from: value) {
                 return date
             }
@@ -1022,12 +1039,18 @@ private struct LatestExamSection: View {
 }
 
 private enum ExamDashboardResolver {
-    static func date(_ value: String) -> Date? {
+    private static let dateFormatters: [DateFormatter] = {
         let formats = ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "tr_TR_POSIX")
-        for format in formats {
+        return formats.map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR_POSIX")
             formatter.dateFormat = format
+            return formatter
+        }
+    }()
+
+    static func date(_ value: String) -> Date? {
+        for formatter in dateFormatters {
             if let date = formatter.date(from: value) {
                 return date
             }
@@ -1148,7 +1171,10 @@ private struct QuickAccessSection: View {
         QuickAccessItem(title: "Yemek Listesi", systemImage: "fork.knife", section: .foodList),
         QuickAccessItem(title: "Mesajlar", systemImage: "envelope", section: .messages),
         QuickAccessItem(title: "Devamsızlık", systemImage: "calendar.badge.exclamationmark", section: .attendance),
-        QuickAccessItem(title: "Öğretmenlerim", systemImage: "person.2", section: .teachers)
+        QuickAccessItem(title: "Öğretmenlerim", systemImage: "person.2", section: .teachers),
+        QuickAccessItem(title: "Duyurular", systemImage: "megaphone", section: .announcements),
+        QuickAccessItem(title: "Etkinlikler", systemImage: "calendar.day.timeline.left", section: .events),
+        QuickAccessItem(title: "Ödev Kontrol & Kitap", systemImage: "book.closed.fill", section: .homeworkCheck)
     ]
 
     var body: some View {

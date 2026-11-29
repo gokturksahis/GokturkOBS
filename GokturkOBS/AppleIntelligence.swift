@@ -76,99 +76,6 @@ struct FoodMenuAnalysisDay: Equatable, Codable, Sendable {
     }
 }
 
-struct DashboardIntelligenceContext: Equatable {
-    let sourceFacts: [String]
-    let scheduleSummary: String?
-    let mealSummary: String?
-    let reminders: [String]
-    let announcements: [String]
-
-    var hasData: Bool { !sourceFacts.isEmpty }
-
-    var signature: String {
-        sourceFacts.joined(separator: "|")
-    }
-
-    static func make(
-        schedule: LessonSchedule?,
-        homework: [Homework],
-        foodState: FoodListLoadState,
-        announcements: [PortalRecord]
-    ) -> DashboardIntelligenceContext {
-        var facts: [String] = []
-        var scheduleSummary: String?
-        var mealSummary: String?
-        var reminders: [String] = []
-
-        if let schedule, let upcoming = ScheduleDashboardResolver.upcomingDay(in: schedule) {
-            let names = upcoming.lessons.map { lesson in
-                lesson.title.isEmpty ? lesson.subject : lesson.title
-            }.filter { !$0.isEmpty }
-            if !names.isEmpty {
-                scheduleSummary = "\(upcoming.dayName) günü \(names.count) ders: \(names.joined(separator: ", "))."
-                facts.append(scheduleSummary!)
-            }
-        }
-
-        let activeHomework = homework.filter { $0.isActive }
-        for homework in activeHomework.prefix(3) {
-            let detail = homework.endDate.isEmpty ? homework.title : "\(homework.title) — teslim: \(homework.endDate)"
-            reminders.append(detail)
-            facts.append("Ödev: \(detail)")
-        }
-
-        if case .loaded(_, let days) = foodState,
-           let menuDay = FoodDashboardResolver.currentOrNextMeal(in: days)?.day {
-            let meal = MealDay.from(menuDay: menuDay)
-            let dishes = [meal.soup, meal.mainCourse, meal.sideDish, meal.dessert]
-                .compactMap { $0 } + meal.additionalItems
-            if !dishes.isEmpty {
-                mealSummary = "\(meal.date): \(dishes.joined(separator: ", "))"
-                facts.append("Yemek: \(mealSummary!)")
-            }
-        }
-
-        let announcementTexts = announcements.prefix(3).compactMap {
-            $0.string("title", "announcementTitle", "content")
-        }
-        for announcement in announcementTexts {
-            facts.append("Duyuru: \(announcement)")
-        }
-
-        return DashboardIntelligenceContext(
-            sourceFacts: facts,
-            scheduleSummary: scheduleSummary,
-            mealSummary: mealSummary,
-            reminders: reminders,
-            announcements: announcementTexts
-        )
-    }
-}
-
-enum AppleIntelligencePanelState: Equatable {
-    case idle
-    case loading
-    case ready(DailyBriefing)
-    case unavailable(String)
-    case failure(String)
-}
-
-struct DailyBriefing: Equatable {
-    let text: String
-    let reminders: [String]
-    let schedule: String?
-    let meal: String?
-    let announcements: [String]
-}
-
-#if canImport(FoundationModels)
-@available(macOS 26.0, *)
-@Generable(description: "A short Turkish school-day briefing based only on supplied OBS facts.")
-private struct GeneratedDailyBriefing {
-    @Guide(description: "One or two concise Turkish sentences. Do not add facts that are not supplied.")
-    let text: String
-}
-
 @available(macOS 26.0, *)
 @Generable(description: "A classification of an OBS meal day. Use only exact dish names supplied in the input.")
 private struct GeneratedMealDay {
@@ -223,15 +130,10 @@ private struct GeneratedFoodMenuAnalysisItem {
     @Guide(description: "Applicable tags from: vegetarian, vegan, glutenFree, dairyFree, highProtein, halal")
     let dietaryTags: [String]
 }
-#endif
 
 /// Runs only Apple's on-device system model; no network model or synthetic fallback is used.
 enum AppleIntelligenceService {
     private static let cachedFactsKey = "appleIntelligence.cachedOBSFacts"
-
-    static func cache(_ context: DashboardIntelligenceContext) {
-        UserDefaults.standard.set(context.sourceFacts, forKey: cachedFactsKey)
-    }
 
     static func cachedAnswer(for question: String) -> String {
         let facts = UserDefaults.standard.stringArray(forKey: cachedFactsKey) ?? []
@@ -272,37 +174,6 @@ enum AppleIntelligenceService {
         return nil
         #else
         return "Apple Intelligence bu uygulama derlemesinde kullanılamıyor."
-        #endif
-    }
-
-    static func generateBriefing(for context: DashboardIntelligenceContext) async throws -> DailyBriefing {
-        #if canImport(FoundationModels)
-        guard #available(macOS 26.0, *) else { throw AppleIntelligenceError.unavailable }
-        guard availabilityMessage() == nil else { throw AppleIntelligenceError.unavailable }
-
-        let session = LanguageModelSession(
-            model: .default,
-            instructions: "The person's locale is tr_TR. You MUST respond in Turkish. You summarize only the supplied OBS facts. Never infer, calculate, or invent a lesson, deadline, meal, announcement, date, or school event."
-        )
-        let prompt = """
-        OBS kaynak gerçekleri:
-        \(context.sourceFacts.map { "- " + $0 }.joined(separator: "\n"))
-
-        Bu gerçeklere dayanarak çok kısa bir günlük bilgilendirme üret.
-        """
-        let response = try await session.respond(to: prompt, generating: GeneratedDailyBriefing.self)
-        let text = response.content.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw AppleIntelligenceError.emptyResponse }
-
-        return DailyBriefing(
-            text: text,
-            reminders: context.reminders,
-            schedule: context.scheduleSummary,
-            meal: context.mealSummary,
-            announcements: context.announcements
-        )
-        #else
-        throw AppleIntelligenceError.unavailable
         #endif
     }
 
@@ -560,135 +431,6 @@ enum AppleIntelligenceError: LocalizedError {
         case .unavailable: "Apple Intelligence şu anda kullanılamıyor."
         case .emptyResponse: "Apple Intelligence boş bir yanıt verdi."
         }
-    }
-}
-
-struct AppleIntelligencePanel: View {
-    let context: DashboardIntelligenceContext
-
-    @State private var state: AppleIntelligencePanelState = .idle
-    @State private var question = ""
-    @State private var answer: String?
-
-    var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 12) {
-                switch state {
-                case .idle, .loading:
-                    ProgressView("Günlük bilgilendirme hazırlanıyor…")
-                        .controlSize(.small)
-                case .ready(let briefing):
-                    Text(briefing.text)
-                        .font(.body)
-                    details(for: briefing)
-                    questionField
-                case .unavailable(let message):
-                    Label(message, systemImage: "brain.head.profile")
-                        .foregroundStyle(.secondary)
-                    sourceOnlyDetails
-                case .failure(let message):
-                    Label("Bilgilendirme oluşturulamadı", systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    sourceOnlyDetails
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Label("Apple Intelligence", systemImage: "apple.intelligence")
-                .font(.headline)
-        }
-        .task(id: context.signature) {
-            await loadBriefing()
-        }
-    }
-
-    @ViewBuilder
-    private func details(for briefing: DailyBriefing) -> some View {
-        if let schedule = briefing.schedule {
-            Label(schedule, systemImage: "calendar")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        if let meal = briefing.meal {
-            Label(meal, systemImage: "fork.knife")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        ForEach(briefing.reminders, id: \.self) {
-            Label($0, systemImage: "checklist")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        ForEach(briefing.announcements, id: \.self) {
-            Label($0, systemImage: "megaphone")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private var sourceOnlyDetails: some View {
-        if context.hasData {
-            if let schedule = context.scheduleSummary {
-                Label(schedule, systemImage: "calendar")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if let meal = context.mealSummary {
-                Label(meal, systemImage: "fork.knife")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } else {
-            Text("Bilgilendirme için henüz OBS verisi yok.")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var questionField: some View {
-        HStack {
-            TextField("Örn. Bugün ne yemek var?", text: $question)
-                .textFieldStyle(.roundedBorder)
-            Button("Sor") {
-                answer = groundedAnswer(for: question)
-            }
-            .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        .accessibilityLabel("Apple Intelligence soru alanı")
-        .overlay(alignment: .bottomLeading) {
-            if let answer {
-                Text(answer)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .offset(y: 20)
-            }
-        }
-        .padding(.bottom, answer == nil ? 0 : 18)
-    }
-
-    private func loadBriefing() async {
-        AppleIntelligenceService.cache(context)
-        guard context.hasData else {
-            state = .unavailable("Önce OBS verilerinin yüklenmesi gerekiyor.")
-            return
-        }
-        if let message = AppleIntelligenceService.availabilityMessage() {
-            state = .unavailable(message)
-            return
-        }
-        state = .loading
-        do {
-            state = .ready(try await AppleIntelligenceService.generateBriefing(for: context))
-        } catch {
-            state = .failure(error.localizedDescription)
-        }
-    }
-
-    private func groundedAnswer(for question: String) -> String {
-        AppleIntelligenceService.cachedAnswer(for: question)
     }
 }
 

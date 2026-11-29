@@ -1,6 +1,6 @@
 import Foundation
 import Combine
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Yerel bildirim yöneticisi. Ödev, sınav, yemek ve ders hatırlatıcıları planlar.
 @MainActor
@@ -230,12 +230,18 @@ final class NotificationService: ObservableObject {
 
     // MARK: - Helpers
 
-    private func parseDate(_ value: String) -> Date? {
+    private static let dateFormatters: [DateFormatter] = {
         let formats = ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"]
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "tr_TR_POSIX")
-        for format in formats {
+        return formats.map { format in
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "tr_TR_POSIX")
             formatter.dateFormat = format
+            return formatter
+        }
+    }()
+
+    private func parseDate(_ value: String) -> Date? {
+        for formatter in Self.dateFormatters {
             if let date = formatter.date(from: value) {
                 return date
             }

@@ -967,7 +967,7 @@ final class OBSClient {
 }
 
 struct LoginView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @FocusState private var focusedField: Field?
     enum Field { case username, password }
 
