@@ -6,6 +6,12 @@ GöktürkOBS'nin amacı Akbim OBS'nin web arayüzü yerine daha hızlı, sade ve
 
 [Nasıl Çalışıyor?](AKBIM_OBS_API.md)
 
+## Demo videosu
+
+[▶ macOS uygulama turunu izle (34 saniye)](docs/screenshots/macos-demo.mp4)
+
+Ana Sayfa, Ders Programı, Deneme Sınavları, Taramalar, Ödevler, Mesajlar ve diğer ekranlar örnek verilerle gösterilmiştir.
+
 ## Ekran görüntüleri
 
 GöktürkOBS’nin macOS 26’da çalışan demo modundan alınmıştır. Görsellerde örnek veriler kullanılmıştır.
