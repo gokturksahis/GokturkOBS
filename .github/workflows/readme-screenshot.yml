@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  capture:
+  build-demo:
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -32,6 +32,15 @@ jobs:
           p.write_text(s)
           p = Path('GokturkOBS/anadosya.swift')
           s = p.read_text()
+          selection = '    @State private var selection: AppSection? = .home'
+          assert s.count(selection) == 1
+          s = s.replace(selection, '''    @State private var selection: AppSection? = {
+                  switch ProcessInfo.processInfo.environment["GOKTURK_DOCS_SCREEN"] {
+                  case "schedule": .schedule
+                  case "homework": .homework
+                  default: .home
+                  }
+              }()''')
           anchor = '                await model.start()'
           assert s.count(anchor) == 1
           p.write_text(s.replace(anchor, '''                guard let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
@@ -48,14 +57,6 @@ jobs:
                               window.makeKeyAndOrderFront(nil)
                               try? await Task.sleep(for: .seconds(2))
                               let output = URL(fileURLWithPath: directory, isDirectory: true)
-                              if let view = window.contentView {
-                                  view.layoutSubtreeIfNeeded()
-                                  let bounds = view.bounds
-                                  if let bitmap = view.bitmapImageRepForCachingDisplay(in: bounds) {
-                                      view.cacheDisplay(in: bounds, to: bitmap)
-                                      try? bitmap.representation(using: .png, properties: [:])?.write(to: output.appendingPathComponent("content.png"))
-                                  }
-                              }
                               try? String(window.windowNumber).write(to: output.appendingPathComponent("window-id"), atomically: true, encoding: .utf8)
                           }'''))
           PY
@@ -63,28 +64,59 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -project GokturkOBS.xcodeproj -scheme GokturkOBS -configuration Release -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/gokturk-build" CODE_SIGNING_ALLOWED=NO build
-      - name: Capture demo window only
+      - name: Package demo DMG
         run: |
-          work="$RUNNER_TEMP/readme-demo"
-          mkdir -p "$work" "$work/final"
-          export GOKTURK_DOCS_OUTPUT="$work"
-          "$RUNNER_TEMP/gokturk-build/Build/Products/Release/GokturkOBS.app/Contents/MacOS/GokturkOBS" >"$work/app.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for i in {1..25}; do
-            if test -s "$work/window-id"; then break; fi
-            sleep 1
-          done
-          test -s "$work/window-id" || { tail -25 "$work/app.log"; exit 1; }
-          id="$(cat "$work/window-id")"
-          if [[ "$id" =~ ^[1-9][0-9]*$ ]]; then
-            screencapture -x -o -l "$id" "$work/final/macos-home.png" || true
-          fi
-          if test -s "$work/content.png"; then cp "$work/content.png" "$work/final/macos-home-content.png"; fi
-          compgen -G "$work/final/*.png"
+          src="$RUNNER_TEMP/gokturk-build/Build/Products/Release/GokturkOBS.app"
+          stage="$RUNNER_TEMP/dmg-stage"
+          mkdir -p "$stage"
+          ditto "$src" "$stage/GokturkOBS.app"
+          hdiutil create -volname "GokturkOBS README Demo" -srcfolder "$stage" -format UDZO "$RUNNER_TEMP/GokturkOBS-README-Demo.dmg"
+          hdiutil verify "$RUNNER_TEMP/GokturkOBS-README-Demo.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: gokturkobs-demo-screenshot
+          name: gokturkobs-demo-dmg
+          path: ${{ runner.temp }}/GokturkOBS-README-Demo.dmg
+          if-no-files-found: error
+          retention-days: 3
+  capture:
+    needs: build-demo
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gokturkobs-demo-dmg
+          path: ${{ runner.temp }}/demo-dmg
+      - name: Open the DMG on a clean macOS runner and capture app windows
+        run: |
+          work="$RUNNER_TEMP/readme-demo"
+          volume="$RUNNER_TEMP/gokturk-volume"
+          mkdir -p "$work/final" "$volume"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$RUNNER_TEMP/demo-dmg/GokturkOBS-README-Demo.dmg"
+          ditto "$volume/GokturkOBS.app" "$work/GokturkOBS.app"
+          hdiutil detach "$volume"
+          export GOKTURK_DOCS_OUTPUT="$work"
+          for screen in home schedule homework; do
+            rm -f "$work/window-id"
+            GOKTURK_DOCS_SCREEN="$screen" "$work/GokturkOBS.app/Contents/MacOS/GokturkOBS" >"$work/app-$screen.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            for i in {1..25}; do
+              if test -s "$work/window-id"; then break; fi
+              sleep 1
+            done
+            test -s "$work/window-id" || { tail -25 "$work/app-$screen.log"; exit 1; }
+            id="$(cat "$work/window-id")"
+            [[ "$id" =~ ^[1-9][0-9]*$ ]]
+            screencapture -x -o -l "$id" "$work/final/macos-$screen.png"
+            test -s "$work/final/macos-$screen.png"
+            kill "$pid"
+            wait "$pid" || true
+          done
+          sips -g pixelWidth -g pixelHeight "$work/final/"*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gokturkobs-dmg-screenshots
           path: ${{ runner.temp }}/readme-demo/final/*.png
           if-no-files-found: error
           retention-days: 3
