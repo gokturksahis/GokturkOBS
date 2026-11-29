@@ -37,22 +37,42 @@ jobs:
           s = s.replace(selection, selection + '\n    @State private var demoRouteStarted = false')
           hook = '                await model.loadSidebarProfile()'
           assert s.count(hook) == 1
-          s = s.replace(hook, hook + '''
-                          guard !demoRouteStarted,
-                                let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
-                          demoRouteStarted = true
-                          let cue = URL(fileURLWithPath: directory).appendingPathComponent("record-start")
-                          for _ in 0..<150 {
-                              if FileManager.default.fileExists(atPath: cue.path) { break }
-                              do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-                          }
-                          guard FileManager.default.fileExists(atPath: cue.path) else { return }
-                          do {
-                              try await Task.sleep(for: .seconds(3))
-                              withAnimation(.easeInOut(duration: 0.25)) { selection = .schedule }
-                              try await Task.sleep(for: .seconds(4))
-                              withAnimation(.easeInOut(duration: 0.25)) { selection = .homework }
-                          } catch { return }''')
+          s = s.replace(hook, hook + '\n                await playDocsTour()')
+          method = '    private func titleFor(_ section: AppSection) -> String {'
+          assert s.count(method) == 1
+          s = s.replace(method, '''    @MainActor
+              private func playDocsTour() async {
+                  guard !demoRouteStarted,
+                        let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
+                  demoRouteStarted = true
+                  let cue = URL(fileURLWithPath: directory).appendingPathComponent("record-start")
+                  for _ in 0..<150 {
+                      if FileManager.default.fileExists(atPath: cue.path) { break }
+                      do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                  }
+                  guard FileManager.default.fileExists(atPath: cue.path) else { return }
+                  let route: [(AppSection, Double)] = [
+                      (.schedule, 2.8), (.practiceExams, 2.8), (.taramalar, 2.8),
+                      (.homework, 2.8), (.homeworkCheck, 2.6), (.foodList, 2.2),
+                      (.messages, 2.4), (.attendance, 3.4), (.teachers, 2.0),
+                      (.announcements, 2.0), (.events, 2.0), (.profile, 2.0)
+                  ]
+                  for (section, delay) in route {
+                      do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                      withAnimation(.easeInOut(duration: 0.22)) { selection = section }
+                  }
+              }
+
+          ''' + method)
+          food = Path('GokturkOBS/foodList.swift')
+          food_text = food.read_text()
+          meal_call = '            let resolvedPhoto = await FoodPhotoService.shared.photo(for: mealName)'
+          assert food_text.count(meal_call) == 1
+          food.write_text(food_text.replace(meal_call, '''            if ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] != nil {
+                          finishedSearching = true
+                          return
+                      }
+          ''' + meal_call))
           anchor = '                await model.start()'
           assert s.count(anchor) == 1
           p.write_text(s.replace(anchor, '''                guard let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
@@ -125,14 +145,14 @@ jobs:
           start = time.monotonic()
           (work/'record-start').touch()
           frames = []
-          while time.monotonic() - start < 11.8:
+          while time.monotonic() - start < 33.7:
               stamp = time.monotonic() - start
               p = work/'final'/f'frame-{len(frames):04d}.png'
               subprocess.run(['/usr/sbin/screencapture', '-x', '-o', '-l', window, str(p)], check=True)
               if p.stat().st_size < 15000:
                   raise RuntimeError('The app window did not render correctly')
               frames.append((p.name, stamp))
-              time.sleep(max(0.0, start + stamp + 1/15 - time.monotonic()))
+              time.sleep(max(0.0, start + stamp + 1/12 - time.monotonic()))
           assert len(frames) >= 30, len(frames)
           with (work/'final'/'times.csv').open('w') as file:
               csv.writer(file).writerows(frames)
