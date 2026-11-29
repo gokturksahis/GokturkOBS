@@ -1,16 +1,14 @@
 # GöktürkOBS
 
+https://github.com/user-attachments/assets/f7b5c280-3656-4957-9681-e92d40cd5bfe
+
+Ana Sayfa, Ders Programı, Deneme Sınavları, Taramalar, Ödevler, Mesajlar ve diğer ekranlar örnek verilerle gösterilmiştir.
+
 Akbim OBS için geliştirilen, macOS'a özel, native SwiftUI istemcisi.
 
 GöktürkOBS'nin amacı Akbim OBS'nin web arayüzü yerine daha hızlı, sade ve macOS ile uyumlu bir kullanım deneyimi sunmaktır.
 
 [Nasıl Çalışıyor?](AKBIM_OBS_API.md)
-
-## Demo videosu
-
-[▶ macOS uygulama turunu izle (34 saniye)](docs/screenshots/macos-demo.mp4)
-
-Ana Sayfa, Ders Programı, Deneme Sınavları, Taramalar, Ödevler, Mesajlar ve diğer ekranlar örnek verilerle gösterilmiştir.
 
 ## Ekran görüntüleri
 
