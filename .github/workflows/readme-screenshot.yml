@@ -1,0 +1,90 @@
+name: Capture README demo screenshot
+on:
+  push:
+    branches: [docs/readme-screenshot]
+    paths: ['.github/workflows/readme-screenshot.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare isolated demo build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('GokturkOBS.xcodeproj/project.pbxproj')
+          p.write_text(''.join(x for x in p.read_text().splitlines(keepends=True) if not any(v in x for v in ('TARAMALAR-API.md', 'LimeOBS_Temiz_Dagitim.zip'))).replace('ASSETCATALOG_COMPILER_APPICON_NAME = GokturkOBS;', 'ASSETCATALOG_COMPILER_APPICON_NAME = GokturkOBS-Icon;').replace('"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]" = GokturkOBS;', '"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]" = GokturkOBS-Icon;'))
+          p = Path('GokturkOBS/ScheduleExport.swift')
+          s = p.read_text()
+          a = s.index('                        ForEach(days) { day in\n')
+          b = s.index('\n                    }\n', a)
+          block = s[a:b]
+          cell = block[block.index('                            let lesson'):block.rindex('\n                        }')]
+          cell = '\n'.join(x[20:] for x in cell.splitlines())
+          s = s[:a] + '                        ForEach(days) { day in lessonCell(x: lessonNumber, y: day.id) }' + s[b:]
+          i = s.index('    private func timeText(')
+          s = s[:i] + '    @ViewBuilder private func lessonCell(x: Int, y: Int) -> some View {\n' + cell.replace('lessonFor(x: lessonNumber, y: day.id)', 'lessonFor(x: x, y: y)') + '\n    }\n\n' + s[i:]
+          p.write_text(s)
+          p = Path('GokturkOBS/anadosya.swift')
+          s = p.read_text()
+          anchor = '                await model.start()'
+          assert s.count(anchor) == 1
+          p.write_text(s.replace(anchor, '''                guard let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
+                          model.rememberMe = false
+                          model.notificationsEnabled = false
+                          model.isScreenshotMode = true
+                          model.isLoading = false
+                          model.authenticated = true
+                          try? await Task.sleep(for: .seconds(2))
+                          if let window = NSApplication.shared.windows.first(where: { $0.isVisible && $0.canBecomeKey }) {
+                              window.title = "GokturkOBS"
+                              window.setContentSize(NSSize(width: 1160, height: 790))
+                              window.center()
+                              window.makeKeyAndOrderFront(nil)
+                              try? await Task.sleep(for: .seconds(2))
+                              let output = URL(fileURLWithPath: directory, isDirectory: true)
+                              if let view = window.contentView {
+                                  view.layoutSubtreeIfNeeded()
+                                  let bounds = view.bounds
+                                  if let bitmap = view.bitmapImageRepForCachingDisplay(in: bounds) {
+                                      view.cacheDisplay(in: bounds, to: bitmap)
+                                      try? bitmap.representation(using: .png, properties: [:])?.write(to: output.appendingPathComponent("content.png"))
+                                  }
+                              }
+                              try? String(window.windowNumber).write(to: output.appendingPathComponent("window-id"), atomically: true, encoding: .utf8)
+                          }'''))
+          PY
+      - name: Build macOS app
+        run: |
+          xcodebuild -version
+          xcodebuild -project GokturkOBS.xcodeproj -scheme GokturkOBS -configuration Release -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/gokturk-build" CODE_SIGNING_ALLOWED=NO build
+      - name: Capture demo window only
+        run: |
+          work="$RUNNER_TEMP/readme-demo"
+          mkdir -p "$work" "$work/final"
+          export GOKTURK_DOCS_OUTPUT="$work"
+          "$RUNNER_TEMP/gokturk-build/Build/Products/Release/GokturkOBS.app/Contents/MacOS/GokturkOBS" >"$work/app.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..25}; do
+            if test -s "$work/window-id"; then break; fi
+            sleep 1
+          done
+          test -s "$work/window-id" || { tail -25 "$work/app.log"; exit 1; }
+          id="$(cat "$work/window-id")"
+          if [[ "$id" =~ ^[1-9][0-9]*$ ]]; then
+            screencapture -x -o -l "$id" "$work/final/macos-home.png" || true
+          fi
+          if test -s "$work/content.png"; then cp "$work/content.png" "$work/final/macos-home-content.png"; fi
+          compgen -G "$work/final/*.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gokturkobs-demo-screenshot
+          path: ${{ runner.temp }}/readme-demo/final/*.png
+          if-no-files-found: error
+          retention-days: 3
