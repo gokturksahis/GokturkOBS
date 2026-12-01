@@ -359,21 +359,6 @@ private struct HomeDashboardHeader: View {
     }
 }
 
-private struct StudentIdentityLabel: View {
-    let classID: String?
-    let studentNumber: String?
-
-    var body: some View {
-        if let classID, !classID.isEmpty,
-           let studentNumber, !studentNumber.isEmpty {
-            Text("\(classID) / \(studentNumber)")
-                .font(.subheadline.weight(.medium).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("Sınıf \(classID), öğrenci numarası \(studentNumber)")
-        }
-    }
-}
-
 private enum HomeDashboardSubtitle {
     case today
     case overview
@@ -385,11 +370,11 @@ private enum HomeDashboardSubtitle {
         case .today:
             "Bugün okulda neler oluyor?"
         case .overview:
-            "okul yani ne bekleyebilirsin"
+            "Hadi bakalım, sırada ne var?"
         case .ready:
-            "wuhuuuuuuu"
+            "wuhuuuuuuu, yeni bir okul günü"
         case .rare:
-            "hessan = heyvan oğlu heyvan"
+            "çanta hazırsa biz de hazırız"
         }
     }
 
@@ -399,6 +384,21 @@ private enum HomeDashboardSubtitle {
         case 60..<90: .overview
         case 90..<99: .ready
         default: .rare
+        }
+    }
+}
+
+private struct StudentIdentityLabel: View {
+    let classID: String?
+    let studentNumber: String?
+
+    var body: some View {
+        if let classID, !classID.isEmpty,
+           let studentNumber, !studentNumber.isEmpty {
+            Text("\(classID) / \(studentNumber)")
+                .font(.subheadline.weight(.medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Sınıf \(classID), öğrenci numarası \(studentNumber)")
         }
     }
 }

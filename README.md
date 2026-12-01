@@ -10,6 +10,15 @@ GöktürkOBS'nin amacı Akbim OBS'nin web arayüzü yerine daha hızlı, sade ve
 
 [Nasıl Çalışıyor?](AKBIM_OBS_API.md)
 
+## Swift Student Challenge deneyimi
+
+`GokturkOBS Challenge` şeması; giriş yapmadan, internete ihtiyaç duymadan ve yalnızca
+kurgusal İngilizce verilerle çalışan ayrı bir deneyim açar. Bugünün dersini, yaklaşan
+ödevleri ve ilgilenilmesi gereken dersi tek bakışta gösterir.
+
+Hazırlık durumu ve kalan doğrulamalar için
+[`CHALLENGE_READINESS.md`](CHALLENGE_READINESS.md) dosyasına bakabilirsiniz.
+
 ## Ekran görüntüleri
 
 GöktürkOBS’nin macOS 26’da çalışan demo modundan alınmıştır. Görsellerde örnek veriler kullanılmıştır.

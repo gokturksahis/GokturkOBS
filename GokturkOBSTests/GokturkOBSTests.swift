@@ -25,6 +25,34 @@ private enum RetryPolicy {
 }
 
 @MainActor
+struct ChallengeExperienceTests {
+    @Test
+    func runtimeModeRequiresAnExplicitChallengeSignal() {
+        #expect(AppRuntimeMode.resolve(arguments: ["GokturkOBS"], environment: [:]) == .production)
+        #expect(AppRuntimeMode.resolve(arguments: ["GokturkOBS", "--challenge"], environment: [:]) == .challenge)
+        #expect(AppRuntimeMode.resolve(arguments: ["GokturkOBS"], environment: ["GOKTURKOBS_CHALLENGE": "1"]) == .challenge)
+    }
+
+    @Test
+    func prioritiesPutTodayFirstAndExcludeCompletedWork() {
+        let ordered = ChallengePriorityResolver.orderedAssignments(
+            ChallengeSampleData.assignments,
+            completedIDs: ["math-practice"]
+        )
+
+        #expect(ordered.map(\.id) == ["english-outline", "science-reflection"])
+    }
+
+    @Test
+    func attentionUsesTheLowestResult() {
+        #expect(
+            ChallengePriorityResolver.subjectNeedingAttention(ChallengeSampleData.progress)?.subject
+                == "Mathematics"
+        )
+    }
+}
+
+@MainActor
 struct TaramaDecodingTests {
     @Test
     func listDecodesFlexibleValuesAndKeepsExamType() throws {
@@ -328,6 +356,7 @@ struct FoodMenuAnalysisTests {
     }
 }
 
+@MainActor
 struct FoodMenuParserDateTests {
     @Test
     func readsTurkishDateHeadings() throws {

@@ -59,6 +59,7 @@ extension View {
 @MainActor
 @Observable
 final class AppModel {
+    let runtimeMode: AppRuntimeMode
     var username = ""
     var password = ""
     var portalAddress = UserDefaults.standard.string(forKey: "portalBaseURL") ?? defaultPortalURL
@@ -166,10 +167,13 @@ final class AppModel {
     @ObservationIgnored private var foodMenuAnalysisTask: Task<Void, Never>?
     @ObservationIgnored private var suppressRememberedAccountOnce = false
 
-    init() {
+    init(runtimeMode: AppRuntimeMode = .production) {
+        self.runtimeMode = runtimeMode
         client.usesScreenshotData = isScreenshotMode
-        configureAutomaticRecovery()
-        if isScreenshotMode { applyScreenshotData() }
+        if runtimeMode == .production {
+            configureAutomaticRecovery()
+            if isScreenshotMode { applyScreenshotData() }
+        }
     }
 
     private func applyScreenshotData() {
@@ -188,6 +192,10 @@ final class AppModel {
     }
 
     func start() async {
+        guard runtimeMode == .production else {
+            isLoading = false
+            return
+        }
         guard !hasStarted else {
             isLoading = false
             return
@@ -238,7 +246,7 @@ final class AppModel {
     func login() async {
         guard !username.isEmpty, !password.isEmpty else { return }
         guard savePortalAddress() else {
-            error = "Geçerli bir AKBİM adresi girin."
+            error = "Geçerli bir Akbim adresi girin."
             return
         }
         isLoggingIn = true
@@ -502,7 +510,7 @@ final class AppModel {
 
         if isScreenshotMode {
             homeworkDetail = ScreenshotData.homeworkDetail(for: id)
-            if homeworkDetail == nil { homeworkDetailError = "Ödev detayı bulunamadı." }
+            if homeworkDetail == nil { homeworkDetailError = "Ödev detayı yok." }
             return
         }
 
@@ -1921,6 +1929,7 @@ enum AppSection: Hashable {
     case events
     case homeworkCheck
     case profile
+    case settings
 }
 
 struct MainView: View {
@@ -1942,20 +1951,13 @@ struct MainView: View {
                 selection: $selection,
                 profile: model.studentProfile,
                 profileImage: model.studentProfileImage,
-                isLoadingProfile: model.isLoadingStudentProfile,
-                isScreenshotMode: $model.isScreenshotMode
+                isLoadingProfile: model.isLoadingStudentProfile
             ) {
                 selection = .profile
+            } selectSettings: {
+                selection = .settings
             } switchAccount: {
                 model.switchAccount()
-            } openFoodListPDF: {
-                Task { await model.openFoodListPDF() }
-            } toggleNotifications: {
-                model.notificationsEnabled.toggle()
-            } toggleBackgroundRefresh: {
-                model.backgroundRefreshEnabled.toggle()
-            } exportData: {
-                Task { await model.exportAllData() }
             }
             .navigationTitle("GöktürkOBS")
             .task {
@@ -2009,6 +2011,14 @@ struct MainView: View {
                             profile: model.studentProfile,
                             image: model.studentProfileImage
                         )
+                    case .settings:
+                        SettingsDetailView(model: model) {
+                            selection = .foodList
+                        } switchAccount: {
+                            model.switchAccount()
+                        } exportData: {
+                            Task { await model.exportAllData() }
+                        }
                     case .home:
                         EmptyView()
                     case nil:
@@ -2046,6 +2056,7 @@ struct MainView: View {
         case .events: "Etkinlikler"
         case .homeworkCheck: "Ödev Kontrol & Kitap"
         case .profile: "Profil"
+        case .settings: "Ayarlar"
         default: "Bölüm"
         }
     }
@@ -2062,6 +2073,7 @@ struct MainView: View {
         case .events: "calendar.day.timeline.left"
         case .homeworkCheck: "book.closed.fill"
         case .profile: "person.crop.circle"
+        case .settings: "gear"
         default: "ellipsis"
         }
     }
@@ -2413,6 +2425,8 @@ private struct ScreenshotProtectedSectionView: View {
                 .init(icon: "person.crop.circle.fill", title: "Göktürk", subtitle: "7-A sınıfı", detail: "Öğrenci no: 1234"),
                 .init(icon: "building.2.fill", title: "Özel Tedem Ortaokulu", subtitle: "2026–2027 Eğitim Yılı", detail: "Ortaokul öğrencisi")
             ]
+        case .settings:
+            []
         case .homeworkCheck:
             []
         case .home, nil:
@@ -2434,6 +2448,7 @@ private struct ScreenshotProtectedSectionView: View {
         case .events: "Etkinlikler"
         case .homeworkCheck: "Ödev Kontrol & Kitap"
         case .profile: "Profil"
+        case .settings: "Ayarlar"
         case .home: "Ana Sayfa"
         case nil: "Bölüm"
         }
@@ -2453,6 +2468,7 @@ private struct ScreenshotProtectedSectionView: View {
         case .events: "calendar.day.timeline.left"
         case .homeworkCheck: "book.closed.fill"
         case .profile: "person.crop.circle"
+        case .settings: "gear"
         case .home: "house"
         case nil: "eye.slash"
         }
@@ -2501,11 +2517,14 @@ private struct ScreenshotRecordCard: View {
 
 struct RootView: View {
     let model: AppModel
+    let runtimeMode: AppRuntimeMode
     @AppStorage("appAppearance") private var appearance = AppAppearance.system.rawValue
 
     var body: some View {
         Group {
-            if model.isLoading {
+            if runtimeMode == .challenge {
+                ChallengeExperienceView()
+            } else if model.isLoading {
                 VStack(spacing: 12) {
                     ProgressView()
                     Text("i am groot").foregroundStyle(.secondary)
@@ -2522,15 +2541,24 @@ struct RootView: View {
 
 @main
 struct GokturkOBSApp: App {
-    @State private var model = AppModel()
+    private let runtimeMode: AppRuntimeMode
+    @State private var model: AppModel
+
+    init() {
+        let runtimeMode = AppRuntimeMode.current
+        self.runtimeMode = runtimeMode
+        _model = State(initialValue: AppModel(runtimeMode: runtimeMode))
+    }
 
     var body: some Scene {
         WindowGroup {
-            RootView(model: model).task {
+            RootView(model: model, runtimeMode: runtimeMode).task {
                 #if os(macOS)
                 NSApplication.shared.activate(ignoringOtherApps: true)
                 #endif
-                await model.start()
+                if runtimeMode == .production {
+                    await model.start()
+                }
             }
         }
         .windowResizability(.contentMinSize)
@@ -2620,7 +2648,7 @@ private struct CompactTabRoot: View {
 
             NavigationStack {
                 List {
-                    ForEach([AppSection.schedule, .taramalar, .foodList, .messages, .attendance, .teachers, .announcements, .events, .homeworkCheck, .profile], id: \.self) { section in
+                    ForEach([AppSection.schedule, .taramalar, .foodList, .messages, .attendance, .teachers, .announcements, .events, .homeworkCheck, .profile, .settings], id: \.self) { section in
                         NavigationLink {
                             detail(for: section)
                         } label: {
@@ -2647,6 +2675,7 @@ private struct CompactTabRoot: View {
         case .events: "Etkinlikler"
         case .homeworkCheck: "Ödev Kontrol & Kitap"
         case .profile: "Profil"
+        case .settings: "Ayarlar"
         default: "Bölüm"
         }
     }
@@ -2663,6 +2692,7 @@ private struct CompactTabRoot: View {
         case .events: "calendar.day.timeline.left"
         case .homeworkCheck: "book.closed.fill"
         case .profile: "person.crop.circle"
+        case .settings: "gear"
         default: "ellipsis"
         }
     }
@@ -2694,6 +2724,14 @@ private struct CompactTabRoot: View {
             HomeworkCheckView(model: model)
         case .profile:
             ProfileDetailView(profile: model.studentProfile, image: model.studentProfileImage)
+        case .settings:
+            SettingsDetailView(model: model) {
+                selection = .foodList
+            } switchAccount: {
+                model.switchAccount()
+            } exportData: {
+                Task { await model.exportAllData() }
+            }
         default:
             EmptyView()
         }

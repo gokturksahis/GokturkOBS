@@ -173,7 +173,7 @@ enum FoodMealSearchStrategy {
         // Tek kelimeler (önemli olanlar, 4+ karakter)
         for w in words {
             let nw = stem(normalized(w))
-            if nw.count >= 4 && !genericWords.contains(nw) {
+            if nw.count >= 4 && !genericWords.contains(nw) && !dishTypeWords.contains(nw) {
                 append([w])
                 if result.count >= limit { return Array(result.prefix(limit)) }
             }
@@ -228,13 +228,6 @@ enum FoodMealSearchStrategy {
             actualWords.contains { wordsMatch(expectedWord, $0) }
         }
         guard candidateIsCovered else { return false }
-
-        // Alias adayları (orijinal yemek adından farklı) için orijinal distinctive
-        // kelimeleri zorunlu tutma — alias farklı bir yemeğe işaret edebilir.
-        let isAliasCandidate = normalized(candidate) != normalized(originalMealName)
-        if isAliasCandidate {
-            return true
-        }
 
         let requiredDistinctiveWords = originalWords.filter { word in
             !genericWords.contains(word) && !dishTypeWords.contains(word)
@@ -388,7 +381,7 @@ enum FoodMealSearchStrategy {
             "corbasi": "corba", "pilavi": "pilav", "koftesi": "kofte",
             "kizartmasi": "kizartma", "yahnisi": "yahni", "yemegi": "yemek",
             "boregi": "borek", "dilimi": "dilim", "usulu": "usul",
-            "kebabi": "kebap"
+            "kebabi": "kebap", "turlusu": "turlu"
         ]
         if let replacement = replacements[word] { return replacement }
         if word.count >= 6, let last = word.last, "iu".contains(last) {

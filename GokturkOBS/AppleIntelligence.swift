@@ -22,7 +22,11 @@ struct MealDay: Identifiable, Equatable {
             .filter { !$0.isEmpty }
         let soup = items.first(where: { normalized($0).contains("corba") })
         let remaining = items.filter { $0 != soup }
-        let dessert = remaining.first(where: { normalized($0).contains("tatli") || normalized($0).contains("meyve") })
+        let dessertKeywords = ["tatli", "meyve", "sutlac", "puding", "muhallebi", "baklava", "kadayif"]
+        let dessert = remaining.first { item in
+            let value = normalized(item)
+            return dessertKeywords.contains(where: value.contains)
+        }
         let withoutDessert = remaining.filter { $0 != dessert }
 
         return MealDay(
@@ -37,7 +41,7 @@ struct MealDay: Identifiable, Equatable {
     }
 
     private static func normalized(_ value: String) -> String {
-        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "tr_TR"))
+        normalizedTurkishText(value)
     }
 }
 
@@ -63,17 +67,24 @@ struct FoodMenuAnalysisDay: Equatable, Codable, Sendable {
         if let exact = items.first(where: { $0.name == trimmedName }) {
             return exact
         }
-        let normalizedName = trimmedName.folding(
-            options: [.caseInsensitive, .diacriticInsensitive],
-            locale: Locale(identifier: "tr_TR")
-        )
+        let normalizedName = normalizedTurkishText(trimmedName)
         return items.first {
-            $0.name.trimmingCharacters(in: .whitespacesAndNewlines).folding(
-                options: [.caseInsensitive, .diacriticInsensitive],
-                locale: Locale(identifier: "tr_TR")
-            ) == normalizedName
+            normalizedTurkishText($0.name.trimmingCharacters(in: .whitespacesAndNewlines))
+                == normalizedName
         }
     }
+}
+
+private nonisolated func normalizedTurkishText(_ value: String) -> String {
+    value
+        .lowercased(with: Locale(identifier: "tr_TR"))
+        .replacingOccurrences(of: "ı", with: "i")
+        .replacingOccurrences(of: "ş", with: "s")
+        .replacingOccurrences(of: "ğ", with: "g")
+        .replacingOccurrences(of: "ü", with: "u")
+        .replacingOccurrences(of: "ö", with: "o")
+        .replacingOccurrences(of: "ç", with: "c")
+        .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
 }
 
 @available(macOS 26.0, *)

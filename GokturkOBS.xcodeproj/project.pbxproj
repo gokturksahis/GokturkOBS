@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		87C000013100000000000001 /* ChallengeExperience.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87C000023100000000000001 /* ChallengeExperience.swift */; };
 		870729BD30769BA100CB71A2 /* foodList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870729BC30769BA100CB71A2 /* foodList.swift */; };
 		870729BF30769F9D00CB71A2 /* SidebarProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870729BE30769F9D00CB71A2 /* SidebarProfileView.swift */; };
 		870729C130769FC900CB71A2 /* StudentProfileHTMLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870729C030769FC900CB71A2 /* StudentProfileHTMLParser.swift */; };
@@ -35,7 +36,18 @@
 		87FCF797307AD24D00F9AF20 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCF796307AD24D00F9AF20 /* HomeDashboardView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		87C000033100000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000100000000;
+			remoteInfo = GokturkOBS;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		87C000023100000000000001 /* ChallengeExperience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeExperience.swift; sourceTree = "<group>"; };
 		000000000000000000000120 /* GokturkOBS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GokturkOBS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		870729BC30769BA100CB71A2 /* foodList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = foodList.swift; sourceTree = "<group>"; };
 		870729BE30769F9D00CB71A2 /* SidebarProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarProfileView.swift; sourceTree = "<group>"; };
@@ -159,6 +171,7 @@
 				87472051309E3823008292CD /* HomeworkCheckView.swift */,
 				87472061309E3823008292CD /* NotificationService.swift */,
 				87472071309E3823008292CD /* BackgroundRefreshService.swift */,
+				87C000023100000000000001 /* ChallengeExperience.swift */,
 				87472041309E3823008292CD /* GokturkOBS.entitlements */,
 			);
 			path = GokturkOBS;
@@ -191,6 +204,9 @@
 				870729C430797B1E00CB71A2 /* Resources */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				87C000043100000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				870729C730797B1E00CB71A2 /* GokturkOBSTests */,
@@ -281,6 +297,7 @@
 				877270FE30753F28001C9D63 /* homework.swift in Sources */,
 				87D69D36309CCBD200AF9A73 /* MenuAIParser.swift in Sources */,
 				877270FF30753F28001C9D63 /* KeychainService.swift in Sources */,
+				87C000013100000000000001 /* ChallengeExperience.swift in Sources */,
 			);
 		};
 		870729C230797B1E00CB71A2 /* Sources */ = {
@@ -289,6 +306,14 @@
 			);
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		87C000043100000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000100000000 /* GokturkOBS */;
+			targetProxy = 87C000033100000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		000000000000000011000000 /* Debug configuration for PBXProject "GokturkOBS" */ = {
@@ -556,6 +581,7 @@
 		870729CB30797B1E00CB71A2 /* Debug configuration for PBXNativeTarget "GokturkOBSTests" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"BUNDLE_LOADER[sdk=macosx*]" = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -572,6 +598,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/GokturkOBS.app/Contents/MacOS/GokturkOBS";
 				XROS_DEPLOYMENT_TARGET = 27.0;
 			};
 			name = Debug;
@@ -579,6 +606,7 @@
 		870729CC30797B1E00CB71A2 /* Release configuration for PBXNativeTarget "GokturkOBSTests" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"BUNDLE_LOADER[sdk=macosx*]" = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -595,6 +623,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/GokturkOBS.app/Contents/MacOS/GokturkOBS";
 				XROS_DEPLOYMENT_TARGET = 27.0;
 			};
 			name = Release;

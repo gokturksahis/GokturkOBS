@@ -30,13 +30,9 @@ struct AppSidebarView: View {
     let profile: StudentProfile?
     let profileImage: PlatformImage?
     let isLoadingProfile: Bool
-    @Binding var isScreenshotMode: Bool
     let selectProfile: () -> Void
+    let selectSettings: () -> Void
     let switchAccount: () -> Void
-    let openFoodListPDF: () -> Void
-    let toggleNotifications: () -> Void
-    let toggleBackgroundRefresh: () -> Void
-    let exportData: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,6 +72,10 @@ struct AppSidebarView: View {
                     Label("Etkinlikler", systemImage: "calendar.day.timeline.left")
                         .tag(AppSection.events)
                 }
+                Section("Uygulama") {
+                    Label("Ayarlar", systemImage: "gear")
+                        .tag(AppSection.settings)
+                }
             }
 
             Divider()
@@ -84,13 +84,9 @@ struct AppSidebarView: View {
                 name: profile?.name,
                 image: profileImage,
                 isLoading: isLoadingProfile,
-                isScreenshotMode: $isScreenshotMode,
                 action: selectProfile,
-                switchAccount: switchAccount,
-                openFoodListParse: { selection = .foodList },
-                toggleNotifications: toggleNotifications,
-                toggleBackgroundRefresh: toggleBackgroundRefresh,
-                exportData: exportData
+                selectSettings: selectSettings,
+                switchAccount: switchAccount
             )
         }
     }
@@ -100,13 +96,9 @@ private struct SidebarProfileView: View {
     let name: String?
     let image: PlatformImage?
     let isLoading: Bool
-    @Binding var isScreenshotMode: Bool
     let action: () -> Void
+    let selectSettings: () -> Void
     let switchAccount: () -> Void
-    let openFoodListParse: () -> Void
-    let toggleNotifications: () -> Void
-    let toggleBackgroundRefresh: () -> Void
-    let exportData: () -> Void
     @State private var isHovering = false
 
     var body: some View {
@@ -136,36 +128,12 @@ private struct SidebarProfileView: View {
             .accessibilityHint("Profil bilgilerini gösterir")
 
             Menu {
+                Button(action: selectSettings) {
+                    Label("Ayarlar", systemImage: "gear")
+                }
+                Divider()
                 Button(action: switchAccount) {
                     Label("Hesap Değiştir", systemImage: "person.crop.circle.badge.arrow.trianglehead.counterclockwise")
-                }
-                Divider()
-                Button {
-                    UserDefaults.standard.set(false, forKey: "foodListUseAI")
-                    openFoodListParse()
-                } label: {
-                    Label("Yemek Listesi Parse", systemImage: "doc.text.magnifyingglass")
-                }
-                Divider()
-                Toggle(isOn: Binding(
-                    get: { UserDefaults.standard.bool(forKey: "notificationsEnabled") },
-                    set: { _ in toggleNotifications() }
-                )) {
-                    Label("Bildirimler", systemImage: "bell")
-                }
-                Toggle(isOn: Binding(
-                    get: { UserDefaults.standard.bool(forKey: "backgroundRefreshEnabled") },
-                    set: { _ in toggleBackgroundRefresh() }
-                )) {
-                    Label("Arka Plan Yenileme", systemImage: "arrow.triangle.2.circlepath")
-                }
-                Divider()
-                Button(action: exportData) {
-                    Label("Verileri Dışa Aktar (Gizli)", systemImage: "square.and.arrow.up")
-                }
-                Divider()
-                Toggle(isOn: $isScreenshotMode) {
-                    Label("Ekran Görüntüsü Modu", systemImage: "eye.slash")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -192,6 +160,71 @@ private struct SidebarProfileView: View {
             return "Öğrenci"
         }
         return name.capitalized(with: Locale(identifier: "tr_TR"))
+    }
+}
+
+struct SettingsDetailView: View {
+    @Bindable var model: AppModel
+    @AppStorage("appAppearance") private var appearance = AppAppearance.system.rawValue
+    let openFoodList: () -> Void
+    let switchAccount: () -> Void
+    let exportData: () -> Void
+
+    var body: some View {
+        Form {
+            Section("Görünüm") {
+                Picker("Uygulama Teması", selection: $appearance) {
+                    ForEach(AppAppearance.allCases) { option in
+                        Text(option.title).tag(option.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section("Bildirimler ve Yenileme") {
+                Toggle("Bildirimler", systemImage: "bell", isOn: $model.notificationsEnabled)
+                Toggle(
+                    "Arka Plan Yenileme",
+                    systemImage: "arrow.triangle.2.circlepath",
+                    isOn: $model.backgroundRefreshEnabled
+                )
+            }
+
+            Section("Veri") {
+                Toggle(
+                    "Örnek Veri Modu",
+                    systemImage: "rectangle.on.rectangle.slash",
+                    isOn: $model.isScreenshotMode
+                )
+                Text("Gerçek öğrenci bilgileri yerine kurgusal içerik gösterir.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Button {
+                    UserDefaults.standard.set(false, forKey: "foodListUseAI")
+                    openFoodList()
+                } label: {
+                    Label("Yemek Listesini Yeniden İşle", systemImage: "doc.text.magnifyingglass")
+                }
+
+                Button(action: exportData) {
+                    Label("Verilerimi Dışa Aktar", systemImage: "square.and.arrow.up")
+                }
+            }
+
+            Section("Hesap") {
+                Button(action: switchAccount) {
+                    Label(
+                        "Hesap Değiştir",
+                        systemImage: "person.crop.circle.badge.arrow.trianglehead.counterclockwise"
+                    )
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .padding()
+        .frame(maxWidth: 720, maxHeight: .infinity, alignment: .top)
+        .navigationTitle("Ayarlar")
     }
 }
 
