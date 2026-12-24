@@ -1,8 +1,8 @@
 # GöktürkOBS
 
-https://github.com/user-attachments/assets/f7b5c280-3656-4957-9681-e92d40cd5bfe
+[▶ GöktürkOBS v1.2.0 – macOS 27 demo videosu (MP4, 40 sn)](https://github.com/gokturksahis/GokturkOBS/releases/download/v1.2.0/GokturkOBS-v1.2.0-macOS27-demo.mp4)
 
-Ana Sayfa, Ders Programı, Deneme Sınavları, Taramalar, Ödevler, Mesajlar ve diğer ekranlar örnek verilerle gösterilmiştir.
+macOS 27.0.1 üzerinde v1.2.0 ile kaydedilen demo; Ana Sayfa, Ders Programı, Deneme Sınavları, Taramalar, Ödevler, Mesajlar ve diğer ekranları örnek verilerle gösterir.
 
 Akbim OBS için geliştirilen, macOS'a özel, native SwiftUI istemcisi.
 
