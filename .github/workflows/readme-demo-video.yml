@@ -1,0 +1,177 @@
+name: Record GokturkOBS v1.2.0 on macOS 27
+on:
+  push:
+    branches: [docs/macos27-demo-v1.2.0]
+    paths: ['.github/workflows/readme-demo-video.yml']
+permissions:
+  contents: read
+jobs:
+  build-demo:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare isolated demo build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('GokturkOBS/anadosya.swift')
+          s = p.read_text()
+          selection = '    @State private var selection: AppSection? = .home'
+          assert s.count(selection) == 1
+          s = s.replace(selection, selection + '\n    @State private var demoRouteStarted = false')
+          hook = '                await model.loadSidebarProfile()'
+          assert s.count(hook) == 1
+          s = s.replace(hook, hook + '\n                await playDocsTour()')
+          method = '    private func titleFor(_ section: AppSection) -> String {'
+          assert s.count(method) == 1
+          s = s.replace(method, '''    @MainActor
+              private func playDocsTour() async {
+                  guard !demoRouteStarted,
+                        let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
+                  demoRouteStarted = true
+                  let cue = URL(fileURLWithPath: directory).appendingPathComponent("record-start")
+                  for _ in 0..<150 {
+                      if FileManager.default.fileExists(atPath: cue.path) { break }
+                      do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                  }
+                  guard FileManager.default.fileExists(atPath: cue.path) else { return }
+                  let route: [(AppSection, Double)] = [
+                      (.schedule, 2.8), (.practiceExams, 2.8), (.taramalar, 2.8),
+                      (.homework, 2.8), (.homeworkCheck, 2.6), (.foodList, 2.2),
+                      (.messages, 2.4), (.attendance, 3.4), (.teachers, 2.0),
+                      (.announcements, 2.5), (.events, 2.5), (.profile, 2.5), (.settings, 2.5)
+                  ]
+                  for (section, delay) in route {
+                      do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                      withAnimation(.easeInOut(duration: 0.22)) { selection = section }
+                  }
+              }
+
+          ''' + method)
+          food = Path('GokturkOBS/foodList.swift')
+          food_text = food.read_text()
+          meal_call = '            let resolvedPhoto = await FoodPhotoService.shared.photo(for: mealName)'
+          assert food_text.count(meal_call) == 1
+          food.write_text(food_text.replace(meal_call, '''            if ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] != nil {
+                          finishedSearching = true
+                          return
+                      }
+          ''' + meal_call))
+          anchor = '                await model.start()'
+          assert s.count(anchor) == 1
+          p.write_text(s.replace(anchor, '''                guard let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
+                          // Hosted runner only: never restore any account.
+                          model.notificationsEnabled = false
+                          model.isScreenshotMode = true
+                          model.isLoading = false
+                          model.authenticated = true
+                          try? await Task.sleep(for: .seconds(2))
+                          if let window = NSApplication.shared.windows.first(where: { $0.isVisible && $0.canBecomeKey }) {
+                              window.title = "GokturkOBS"
+                              window.setContentSize(NSSize(width: 1160, height: 790))
+                              window.center()
+                              window.makeKeyAndOrderFront(nil)
+                              try? await Task.sleep(for: .seconds(2))
+                              let output = URL(fileURLWithPath: directory, isDirectory: true)
+                              try? String(window.windowNumber).write(to: output.appendingPathComponent("window-id"), atomically: true, encoding: .utf8)
+                          }'''))
+          PY
+      - name: Build macOS app
+        run: |
+          sw_vers
+          [[ "$(sw_vers -productVersion)" == 27.* ]] || { echo "macOS 27 required"; exit 1; }
+          xcodebuild -version
+          xcodebuild -project GokturkOBS.xcodeproj -scheme GokturkOBS -configuration Release -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/gokturk-build" CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.2.0 ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+      - name: Package demo DMG
+        run: |
+          src="$RUNNER_TEMP/gokturk-build/Build/Products/Release/GokturkOBS.app"
+          stage="$RUNNER_TEMP/dmg-stage"
+          mkdir -p "$stage"
+          ditto "$src" "$stage/GokturkOBS.app"
+          hdiutil create -volname "GokturkOBS README Demo" -srcfolder "$stage" -format UDZO "$RUNNER_TEMP/GokturkOBS-README-Demo.dmg"
+          hdiutil verify "$RUNNER_TEMP/GokturkOBS-README-Demo.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gokturkobs-demo-dmg
+          path: ${{ runner.temp }}/GokturkOBS-README-Demo.dmg
+          if-no-files-found: error
+          retention-days: 3
+  capture:
+    needs: build-demo
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gokturkobs-demo-dmg
+          path: ${{ runner.temp }}/demo-dmg
+      - name: Record the demo application window
+        run: |
+          work="$RUNNER_TEMP/readme-demo"
+          volume="$RUNNER_TEMP/gokturk-volume"
+          mkdir -p "$work/final" "$volume"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$RUNNER_TEMP/demo-dmg/GokturkOBS-README-Demo.dmg"
+          ditto "$volume/GokturkOBS.app" "$work/GokturkOBS.app"
+          hdiutil detach "$volume"
+          export GOKTURK_DOCS_OUTPUT="$work"
+          "$work/GokturkOBS.app/Contents/MacOS/GokturkOBS" >"$work/app.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..25}; do
+            if test -s "$work/window-id"; then break; fi
+            sleep 1
+          done
+          test -s "$work/window-id" || { tail -25 "$work/app.log"; exit 1; }
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv, os, subprocess, time
+          work = Path(os.environ['GOKTURK_DOCS_OUTPUT'])
+          window = str(int((work/'window-id').read_text()))
+          assert int(window) > 0
+          start = time.monotonic()
+          (work/'record-start').touch()
+          frames = []
+          while time.monotonic() - start < 40.0:
+              stamp = time.monotonic() - start
+              p = work/'final'/f'frame-{len(frames):04d}.png'
+              subprocess.run(['/usr/sbin/screencapture', '-x', '-o', '-l', window, str(p)], check=True)
+              if p.stat().st_size < 15000:
+                  raise RuntimeError('The app window did not render correctly')
+              frames.append((p.name, stamp))
+              time.sleep(max(0.0, start + stamp + 1/12 - time.monotonic()))
+          assert len(frames) >= 30, len(frames)
+          with (work/'final'/'times.csv').open('w') as file:
+              csv.writer(file).writerows(frames)
+          print(f'Recorded {len(frames)} frames from the app window.')
+          PY
+      - name: Encode actual window capture
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/readme-demo/final"
+          python3 - <<'PY'
+          import csv
+          with open("times.csv") as f:
+              frames = [(n, float(t)) for n,t in csv.reader(f)]
+          assert len(frames) > 30
+          with open("concat.txt", "w") as f:
+              for i,(n,t) in enumerate(frames):
+                  print("file '" + n + "'", file=f)
+                  duration = frames[i+1][1]-t if i+1 < len(frames) else 0.15
+                  print("duration", max(0.01, duration), file=f)
+              print("file '" + frames[-1][0] + "'", file=f)
+          PY
+          ffmpeg -hide_banner -loglevel error -f concat -safe 0 -i concat.txt -vf "scale=1920:-2:force_original_aspect_ratio=decrease,fps=30,format=yuv420p" -c:v libx264 -crf 19 -preset fast -movflags +faststart -an GokturkOBS-v1.2.0-macOS27-demo.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json GokturkOBS-v1.2.0-macOS27-demo.mp4
+          ffmpeg -hide_banner -loglevel error -i GokturkOBS-v1.2.0-macOS27-demo.mp4 -vf "fps=1/3,scale=480:-2,tile=4x4" -frames:v 1 contact-sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gokturkobs-macos27-demo-v1.2.0
+          path: |
+            ${{ runner.temp }}/readme-demo/final/GokturkOBS-v1.2.0-macOS27-demo.mp4
+            ${{ runner.temp }}/readme-demo/final/contact-sheet.jpg
+            ${{ runner.temp }}/readme-demo/final/times.csv
+          if-no-files-found: error
+          retention-days: 3
