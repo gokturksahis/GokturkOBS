@@ -5,111 +5,22 @@ on:
     paths: ['.github/workflows/readme-demo-video.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
-  build-demo:
-    runs-on: xcode-27
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Prepare isolated demo build
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('GokturkOBS/anadosya.swift')
-          s = p.read_text()
-          selection = '    @State private var selection: AppSection? = .home'
-          assert s.count(selection) == 1
-          s = s.replace(selection, selection + '\n    @State private var demoRouteStarted = false')
-          hook = '                await model.loadSidebarProfile()'
-          assert s.count(hook) == 1
-          s = s.replace(hook, hook + '\n                await playDocsTour()')
-          method = '    private func titleFor(_ section: AppSection) -> String {'
-          assert s.count(method) == 1
-          s = s.replace(method, '''    @MainActor
-              private func playDocsTour() async {
-                  guard !demoRouteStarted,
-                        let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
-                  demoRouteStarted = true
-                  let cue = URL(fileURLWithPath: directory).appendingPathComponent("record-start")
-                  for _ in 0..<150 {
-                      if FileManager.default.fileExists(atPath: cue.path) { break }
-                      do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-                  }
-                  guard FileManager.default.fileExists(atPath: cue.path) else { return }
-                  let route: [(AppSection, Double)] = [
-                      (.schedule, 2.8), (.practiceExams, 2.8), (.taramalar, 2.8),
-                      (.homework, 2.8), (.homeworkCheck, 2.6), (.foodList, 2.2),
-                      (.messages, 2.4), (.attendance, 3.4), (.teachers, 2.0),
-                      (.announcements, 2.5), (.events, 2.5), (.profile, 2.5), (.settings, 2.5)
-                  ]
-                  for (section, delay) in route {
-                      do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-                      withAnimation(.easeInOut(duration: 0.22)) { selection = section }
-                  }
-              }
-
-          ''' + method)
-          food = Path('GokturkOBS/foodList.swift')
-          food_text = food.read_text()
-          meal_call = '            let resolvedPhoto = await FoodPhotoService.shared.photo(for: mealName)'
-          assert food_text.count(meal_call) == 1
-          food.write_text(food_text.replace(meal_call, '''            if ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] != nil {
-                          finishedSearching = true
-                          return
-                      }
-          ''' + meal_call))
-          anchor = '                await model.start()'
-          assert s.count(anchor) == 1
-          p.write_text(s.replace(anchor, '''                guard let directory = ProcessInfo.processInfo.environment["GOKTURK_DOCS_OUTPUT"] else { return }
-                          // Hosted runner only: never restore any account.
-                          model.notificationsEnabled = false
-                          model.isScreenshotMode = true
-                          model.isLoading = false
-                          model.authenticated = true
-                          try? await Task.sleep(for: .seconds(2))
-                          if let window = NSApplication.shared.windows.first(where: { $0.isVisible && $0.canBecomeKey }) {
-                              window.title = "GokturkOBS"
-                              window.setContentSize(NSSize(width: 1160, height: 790))
-                              window.center()
-                              window.makeKeyAndOrderFront(nil)
-                              try? await Task.sleep(for: .seconds(2))
-                              let output = URL(fileURLWithPath: directory, isDirectory: true)
-                              try? String(window.windowNumber).write(to: output.appendingPathComponent("window-id"), atomically: true, encoding: .utf8)
-                          }'''))
-          PY
-      - name: Build macOS app
-        run: |
-          sw_vers
-          [[ "$(sw_vers -productVersion)" == 27.* ]] || { echo "macOS 27 required"; exit 1; }
-          xcodebuild -version
-          xcodebuild -project GokturkOBS.xcodeproj -scheme GokturkOBS -configuration Release -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/gokturk-build" CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.2.0 ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
-      - name: Package demo DMG
-        run: |
-          src="$RUNNER_TEMP/gokturk-build/Build/Products/Release/GokturkOBS.app"
-          stage="$RUNNER_TEMP/dmg-stage"
-          mkdir -p "$stage"
-          ditto "$src" "$stage/GokturkOBS.app"
-          hdiutil create -volname "GokturkOBS README Demo" -srcfolder "$stage" -format UDZO "$RUNNER_TEMP/GokturkOBS-README-Demo.dmg"
-          hdiutil verify "$RUNNER_TEMP/GokturkOBS-README-Demo.dmg"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gokturkobs-demo-dmg
-          path: ${{ runner.temp }}/GokturkOBS-README-Demo.dmg
-          if-no-files-found: error
-          retention-days: 3
   capture:
-    needs: build-demo
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: gokturkobs-demo-dmg
+          run-id: 51635459070
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/demo-dmg
       - name: Record the demo application window
         run: |
+          sw_vers
+          [[ "$(sw_vers -productVersion)" == 27.* ]] || exit 1
           work="$RUNNER_TEMP/readme-demo"
           volume="$RUNNER_TEMP/gokturk-volume"
           mkdir -p "$work/final" "$volume"
@@ -147,6 +58,28 @@ jobs:
               csv.writer(file).writerows(frames)
           print(f'Recorded {len(frames)} frames from the app window.')
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gokturkobs-macos27-raw-frames
+          path: ${{ runner.temp }}/readme-demo/final/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+  encode:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gokturkobs-macos27-raw-frames
+          path: ${{ runner.temp }}/readme-demo/final/
+      - name: Ensure FFmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
       - name: Encode actual window capture
         run: |
           set -euo pipefail
