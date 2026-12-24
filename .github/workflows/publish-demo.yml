@@ -1,0 +1,92 @@
+name: Publish verified macOS 27 demo
+on:
+  push:
+    branches: [docs/macos27-demo-v1.2.0]
+    paths: ['.github/workflows/publish-demo.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gokturkobs-macos27-raw-frames
+          run-id: 51644262736
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Encode the verified capture
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          cd dist
+          python3 - <<'PY'
+          import csv, hashlib, pathlib
+          files = sorted(pathlib.Path('.').glob('frame-*.png')) + [pathlib.Path('times.csv')]
+          assert len(files) == 327
+          h = hashlib.sha256()
+          for f in files:
+              h.update(f.name.encode()+b'\0'+hashlib.sha256(f.read_bytes()).digest())
+          assert h.hexdigest() == 'bf9470ed1720220f594e904d5be39398a11f277bcbce24e72f8a50b01031ee05', 'Unexpected raw capture'
+          with open('times.csv') as f:
+              frames = [(n,float(t)) for n,t in csv.reader(f)]
+          with open('concat.txt','w') as f:
+              for i,(n,t) in enumerate(frames):
+                  print("file '"+n+"'",file=f)
+                  print("duration",max(.01,frames[i+1][1]-t if i+1<len(frames) else .15),file=f)
+              print("file '"+frames[-1][0]+"'",file=f)
+          PY
+          ffmpeg -hide_banner -loglevel error -f concat -safe 0 -i concat.txt -vf 'scale=1920:-2,pad=ceil(iw/2)*2:ceil(ih/2)*2,fps=30,format=yuv420p' -c:v libx264 -crf 19 -preset fast -movflags +faststart -an GokturkOBS-v1.2.0-macOS27-demo.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json GokturkOBS-v1.2.0-macOS27-demo.mp4 | tee probe.json
+          python3 - <<'PY'
+          import json
+          p=json.load(open('probe.json'))
+          assert len(p['streams'])==1
+          s=p['streams'][0]
+          assert s['codec_name']=='h264' and s['width']==1920 and s['height']==1120
+          assert 39 < float(p['format']['duration']) < 42
+          assert int(p['format']['size']) > 250000
+          PY
+          sha256sum GokturkOBS-v1.2.0-macOS27-demo.mp4
+      - name: Upload as a v1.2.0 release asset
+        run: |
+          set -euo pipefail
+          gh release view v1.2.0 --json tagName,assets > release.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('release.json'))
+          assert r['tagName']=='v1.2.0'
+          assert any(a['name'].endswith('.dmg') for a in r['assets'])
+          PY
+          asset=GokturkOBS-v1.2.0-macOS27-demo.mp4
+          if gh release view v1.2.0 --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
+            mkdir existing
+            gh release download v1.2.0 --pattern "$asset" --dir existing
+            cmp "dist/$asset" "existing/$asset"
+          else
+            gh release upload v1.2.0 "dist/$asset"
+          fi
+          gh release view v1.1.0 --json tagName --jq .tagName | grep -Fxq 'v1.1.0'
+          gh release view v1.2.0 --json body --jq .body > old-notes.md
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('old-notes.md')
+          old=p.read_text()
+          new=old.replace('v1.0.1...v1.2.0','v1.1.0...v1.2.0')
+          link='https://github.com/gokturksahis/GokturkOBS/releases/download/v1.2.0/GokturkOBS-v1.2.0-macOS27-demo.mp4'
+          if link not in new:
+              new=new.rstrip()+'\n\n[macOS 27 demo (örnek veriler)]('+link+')\n'
+          Path('notes.md').write_text(new)
+          PY
+          if ! cmp -s old-notes.md notes.md; then
+            gh release edit v1.2.0 --notes-file notes.md
+          fi
+          gh release view v1.2.0 --json tagName,assets,body
