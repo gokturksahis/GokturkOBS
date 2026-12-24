@@ -609,6 +609,7 @@ private extension Dictionary where Key == String, Value == JSONValue {
 struct ExamsView: View {
     let model: AppModel
     @State private var showingComparison = false
+    @State private var addingODS = false
 
     var body: some View {
         NavigationStack {
@@ -638,6 +639,8 @@ struct ExamsView: View {
                             .padding(22)
                     }
                     #endif
+                } else if let source = model.odsSource {
+                    ScrollView { ODSExamList(source: source).padding(20) }
                 } else if let error = model.error {
                     ContentUnavailableView("Sınavlar alınamadı", systemImage: "exclamationmark.triangle", description: Text(error))
                 } else {
@@ -647,9 +650,16 @@ struct ExamsView: View {
             }
             .navigationTitle("Deneme Sınavları")
             .toolbar {
+                Button { addingODS = true } label: {
+                    Label("Akbim ODS’den sınav ekle", systemImage: "plus")
+                }
                 Button { showingComparison = true } label: {
                     Label("Denemeleri Karşılaştır", systemImage: "checklist.checked")
                 }
+                .disabled(model.examDashboard?.exams.isEmpty != false)
+            }
+            .sheet(isPresented: $addingODS) {
+                ODSSetupView { model.odsSource = $0 }
             }
             .popover(isPresented: $showingComparison, arrowEdge: .bottom) {
                 if let exams = model.examDashboard?.exams {
@@ -666,6 +676,10 @@ struct ExamsView: View {
     @ViewBuilder
     private func examsContent(_ dashboard: ExamDashboard) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            if let source = model.odsSource {
+                ODSExamList(source: source)
+                Divider()
+            }
             HStack(alignment: .firstTextBaseline) {
                 sectionTitle("Deneme Sınavları")
                 Spacer()
@@ -780,6 +794,491 @@ struct ExamsView: View {
     private func signed(_ value: Double) -> String {
         let formatted = value.formatted(.number.precision(.fractionLength(2)))
         return value > 0 ? "+\(formatted)" : formatted
+    }
+}
+
+// MARK: - Akbim ODS
+
+struct ODSSource {
+    let client: ODSClient
+    let school: String
+    let exams: [ODSClient.Exam]
+}
+
+final class ODSClient {
+    struct City: Decodable, Identifiable {
+        let Plaka: String
+        let Ad: String
+        var id: String { Plaka }
+    }
+
+    struct School: Decodable, Identifiable {
+        let KurumKod: String
+        let KurumAd: String
+        var id: String { KurumKod }
+    }
+
+    struct Exam: Decodable, Identifiable {
+        let id: Int
+        let SinavAd: String
+        let Tarih: String
+        let DonemAd: String?
+        let SinavKod: String?
+    }
+
+    struct Result: Decodable {
+        struct Lesson: Decodable { let lesson: String }
+        struct Score: Decodable { let label: String; let puan: String }
+        struct Participation: Decodable { let label: String; let value: Int }
+        let lessons: [Lesson]
+        let ss, d, y: [Int]
+        let n: [Double]
+        let p: [Score]
+        let nameSurname: String?
+        let answer, examKey: [String]?
+        let dereceLabel: [String]?
+        let derece: [[Int]]?
+        let sayi: [Participation]?
+
+        func questions(for index: Int) -> [ExamQuestion] {
+            guard let answer, let examKey, answer.indices.contains(index),
+                  examKey.indices.contains(index), ss.indices.contains(index) else { return [] }
+            let keys = Array(examKey[index].uppercased())
+            let responses = Array(answer[index].uppercased())
+            guard keys.count == ss[index] else { return [] }
+            return keys.indices.map { i in
+                let key = String(keys[i])
+                let choice = responses.indices.contains(i) ? String(responses[i]) : ""
+                let blank = choice.isEmpty || choice == "-" || choice.allSatisfy(\.isWhitespace)
+                return ExamQuestion(questionNumber: i + 1, correctAnswer: key,
+                                    studentAnswer: blank ? nil : choice,
+                                    status: blank ? .blank : (choice == key ? .correct : .wrong))
+            }
+        }
+    }
+
+    private struct Response: Decodable {
+        let success: Bool
+        let examData: [Exam]?
+        let data: Result?
+    }
+
+    enum Failure: LocalizedError {
+        case address, server, login, unavailable
+        var errorDescription: String? {
+            switch self {
+            case .address: "Geçerli bir HTTPS sunucu adresi girin."
+            case .server: "ODS sunucusundan geçerli bir yanıt alınamadı. Adresi kontrol edin."
+            case .login: "ODS girişi başarısız. Kurum, sınıf ve öğrenci bilgilerini kontrol edin."
+            case .unavailable: "Sonuç alınamadı. Oturum sona erdiyse + ile yeniden bağlanın."
+            }
+        }
+    }
+
+    let server: URL
+    private let session = URLSession(configuration: .ephemeral)
+
+    init(address: String) throws {
+        let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: value.contains("://") ? value : "https://" + value),
+              url.scheme == "https", let host = url.host, !host.isEmpty,
+              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              url.path.isEmpty || url.path == "/" else { throw Failure.address }
+        server = url
+    }
+
+    deinit { session.invalidateAndCancel() }
+
+    private func fetch<T: Decodable>(_ path: String, query: [URLQueryItem] = [], body: String? = nil) async throws -> T {
+        var request = URLRequest(url: server.appending(path: path).appending(queryItems: query))
+        request.timeoutInterval = 20
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = Data(body.utf8)
+            request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.server }
+        do {
+            return try JSONDecoder().decode(T.self, from: data)
+        } catch {
+            #if DEBUG
+            if case DecodingError.typeMismatch(_, let context) = error {
+                print("ODS: Beklenmeyen veri türü:", context.codingPath.map(\.stringValue))
+            }
+            #endif
+            throw Failure.server
+        }
+    }
+
+    func cities() async throws -> [City] {
+        try await fetch("backend/city")
+    }
+
+    func schools(city: String) async throws -> [School] {
+        try await fetch("backend/city", query: [
+            .init(name: "action", value: "loadKurum"), .init(name: "City", value: city)
+        ])
+    }
+
+    func exams(city: String, school: String, grade: Int, number: String) async throws -> [Exam] {
+        var form = URLComponents()
+        form.queryItems = [
+            .init(name: "logintype", value: "5"), .init(name: "city", value: city),
+            .init(name: "kurum", value: school), .init(name: "classLevel", value: String(grade)),
+            .init(name: "tcno", value: number)
+        ]
+        let login: Response = try await fetch("backend/login.php", body: form.percentEncodedQuery)
+        guard login.success else { throw Failure.login }
+        let index: Response = try await fetch("student/webStuActions.php", query: [.init(name: "action", value: "loadIndex")])
+        guard index.success, let exams = index.examData else { throw Failure.unavailable }
+        return exams
+    }
+
+    func result(for exam: Exam) async throws -> Result {
+        let response: Response = try await fetch("student/webStuActions.php", query: [
+            .init(name: "action", value: "loadExamResult"), .init(name: "examId", value: String(exam.id))
+        ])
+        guard response.success, let data = response.data,
+              [data.ss.count, data.d.count, data.y.count, data.n.count].allSatisfy({ $0 == data.lessons.count })
+        else { throw Failure.unavailable }
+        return data
+    }
+}
+
+private struct ODSSetupView: View {
+    let connected: (ODSSource) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("odsServerAddress") private var savedAddress = "okul.ozdebir.net"
+    @State private var address = ""
+    @State private var client: ODSClient?
+    @State private var cities: [ODSClient.City] = []
+    @State private var city = ""
+    @State private var schools: [ODSClient.School] = []
+    @State private var choosingSchool = false
+    @State private var school: ODSClient.School?
+    @State private var grade = 0
+    @State private var number = ""
+    @State private var error: String?
+    @State private var operation: Task<Void, Never>?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("ODS sunucusu") {
+                    if let client {
+                        LabeledContent("Adres", value: client.server.absoluteString)
+                        Button("Sunucuyu değiştir") {
+                            self.client = nil
+                            city = ""
+                            resetSchool()
+                            number = ""
+                        }
+                    } else {
+                        TextField("okul.ozdebir.net", text: $address)
+                            .autocorrectionDisabled()
+                        Button("İlleri getir") {
+                            run {
+                                let ods = try ODSClient(address: address)
+                                cities = try await ods.cities()
+                                client = ods
+                            }
+                        }
+                    }
+                }
+                if let client {
+                    Section("Kurum") {
+                        Picker("İl", selection: $city) {
+                            Text("Seçin").tag("")
+                            ForEach(cities) { Text($0.Ad).tag($0.id) }
+                        }
+                        .onChange(of: city) { _, code in
+                            resetSchool()
+                            guard !code.isEmpty else { return }
+                            run {
+                                schools = try await client.schools(city: code)
+                                if schools.isEmpty {
+                                    error = "Bu ilde kurum bulunamadı."
+                                } else {
+                                    choosingSchool = true
+                                }
+                            }
+                        }
+                        if !schools.isEmpty {
+                            Button { choosingSchool = true } label: {
+                                Label(school?.KurumAd ?? "Kurum ara", systemImage: "magnifyingglass")
+                            }
+                        }
+                    }
+                    if let school {
+                        Section("Öğrenci") {
+                            Picker("Sınıf", selection: $grade) {
+                                Text("Seçin").tag(0)
+                                ForEach(4...12, id: \.self) { level in
+                                    Text(level == 12 ? "12. sınıf / Mezun" : "\(level). sınıf").tag(level)
+                                }
+                            }
+                            SecureField("Öğrenci no veya T.C. kimlik no", text: $number)
+                                #if os(iOS)
+                                .keyboardType(.numberPad)
+                                #endif
+                            Button("Sınavları getir") {
+                                guard grade != 0 else {
+                                    error = "Lütfen sınıfınızı seçin."
+                                    return
+                                }
+                                let studentNumber = number.filter { !$0.isWhitespace }
+                                guard !studentNumber.isEmpty else {
+                                    error = "Öğrenci numaranızı veya T.C. kimlik numaranızı girin."
+                                    return
+                                }
+                                guard studentNumber.allSatisfy({ $0.isASCII && $0.isNumber }) else {
+                                    error = "Numarada yalnızca rakam kullanın."
+                                    return
+                                }
+                                run {
+                                    let exams = try await client.exams(city: city, school: school.id, grade: grade, number: studentNumber)
+                                    try Task.checkCancellation()
+                                    guard !exams.isEmpty else { error = "Bu öğrenci için sınav bulunamadı."; return }
+                                    savedAddress = address
+                                    connected(ODSSource(client: client, school: school.KurumAd, exams: exams))
+                                    dismiss()
+                                }
+                            }
+                        }
+                    }
+                }
+                if operation != nil { ProgressView() }
+                if let error { Text(error).foregroundStyle(.red) }
+            }
+            .formStyle(.grouped)
+            .disabled(operation != nil)
+            .navigationTitle("Akbim ODS")
+            .navigationDestination(isPresented: $choosingSchool) {
+                ODSSchoolPicker(schools: schools, selection: $school)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
+            }
+        }
+        .onAppear { address = savedAddress }
+        .onDisappear { operation?.cancel() }
+        #if os(macOS)
+        .frame(width: 500, height: 540)
+        #endif
+    }
+
+    private func resetSchool() {
+        schools = []
+        choosingSchool = false
+        school = nil
+        error = nil
+    }
+
+    private func run(_ action: @escaping @MainActor () async throws -> Void) {
+        error = nil
+        operation = Task { @MainActor in
+            defer { operation = nil }
+            do { try await action() }
+            catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+        }
+    }
+}
+
+private struct ODSSchoolPicker: View {
+    let schools: [ODSClient.School]
+    @Binding var selection: ODSClient.School?
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+
+    var body: some View {
+        let terms = search.split(whereSeparator: \.isWhitespace).map(String.init)
+        let matches = terms.isEmpty ? schools : schools.filter { school in
+            terms.allSatisfy { school.KurumAd.localizedStandardContains($0) }
+        }
+        List(matches) { school in
+            Button {
+                selection = school
+                dismiss()
+            } label: {
+                HStack {
+                    Text(school.KurumAd)
+                    Spacer()
+                    if selection?.id == school.id {
+                        Image(systemName: "checkmark").foregroundStyle(.tint)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .overlay {
+            if matches.isEmpty { ContentUnavailableView.search(text: search) }
+        }
+        .navigationTitle("Kurum seç")
+        #if os(iOS)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Okul veya ilçe ara")
+        #else
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Okul veya ilçe ara", text: $search)
+                    .textFieldStyle(.plain)
+                if !search.isEmpty {
+                    Button("Aramayı temizle", systemImage: "xmark.circle.fill") { search = "" }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(10)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+            .padding()
+        }
+        #endif
+    }
+}
+
+private struct ODSExamList: View {
+    let source: ODSSource
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Akbim ODS").font(.headline)
+            Text(source.school).font(.caption).foregroundStyle(.secondary)
+            ForEach(source.exams) { exam in
+                NavigationLink {
+                    ODSResultView(client: source.client, exam: exam)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(exam.SinavAd).font(.headline)
+                            Text([exam.DonemAd, exam.Tarih].compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                    }
+                    .padding(14)
+                    .appCardSurface(cornerRadius: 10)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+private struct ODSResultView: View {
+    let client: ODSClient
+    let exam: ODSClient.Exam
+    @State private var result: ODSClient.Result?
+    @State private var error: String?
+    @State private var attempt = 0
+
+    var body: some View {
+        List {
+            if let result {
+                Section("Sınav bilgileri") {
+                    if let name = result.nameSurname { LabeledContent("Öğrenci", value: name) }
+                    LabeledContent("Tarih", value: exam.Tarih)
+                    if let code = exam.SinavKod { LabeledContent("Sınav kodu", value: code) }
+                    LabeledContent("Toplam net", value: result.n.reduce(0, +).formatted(.number.precision(.fractionLength(0...2))))
+                }
+                ODSRankings(result: result)
+                Section("Ders sonuçları") {
+                    ForEach(result.lessons.indices, id: \.self) { i in
+                        ODSLessonRow(result: result, index: i)
+                    }
+                }
+                if client.server.host == "okul.ozdebir.net" {
+                    Section("Video çözümleri ve kazanımlar") {
+                        Text("ÖZDEBİR, soru görsellerini ve yanlış cevapların video çözümlerini Akbim ODS mobil uygulamasında sunuyor.")
+                            .foregroundStyle(.secondary)
+                        Link("Akbim ODS · App Store", destination: URL(string: "https://apps.apple.com/tr/app/akbim-ods/id1602979795")!)
+                        Link("Akbim ODS · Google Play", destination: URL(string: "https://play.google.com/store/apps/details?id=com.akbim.akbimods")!)
+                    }
+                }
+            } else if let error {
+                Text(error)
+                Button("Tekrar dene") { attempt += 1 }
+            } else {
+                ProgressView("Sonuçlar yükleniyor…")
+            }
+        }
+        .navigationTitle(exam.SinavAd)
+        .task(id: attempt) {
+            guard result == nil else { return }
+            error = nil
+            do { result = try await client.result(for: exam) }
+            catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+        }
+    }
+}
+
+private struct ODSRankings: View {
+    let result: ODSClient.Result
+
+    var body: some View {
+        ForEach(result.p.indices, id: \.self) { i in
+            Section("Puan ve sıralama") {
+                LabeledContent(result.p[i].label, value: result.p[i].puan).font(.headline)
+                if let labels = result.dereceLabel, let ranks = result.derece, ranks.indices.contains(i) {
+                    ForEach(0..<min(labels.count, ranks[i].count), id: \.self) { j in
+                        LabeledContent(labels[j], value: ranks[i][j].formatted())
+                    }
+                }
+            }
+        }
+        if let entries = result.sayi, !entries.isEmpty {
+            Section("Katılımcı sayıları") {
+                ForEach(entries, id: \.label) { entry in
+                    LabeledContent(entry.label, value: entry.value.formatted())
+                }
+            }
+        }
+    }
+}
+
+private struct ODSLessonRow: View {
+    let result: ODSClient.Result
+    let index: Int
+
+    var body: some View {
+        let questions = result.questions(for: index)
+        VStack(alignment: .leading, spacing: 6) {
+            LabeledContent(result.lessons[index].lesson, value: "\(result.n[index].formatted()) net")
+                .font(.headline)
+            let blank = result.ss[index] - result.d[index] - result.y[index]
+            Text("\(result.ss[index]) soru · \(result.d[index]) doğru · \(result.y[index]) yanlış · \(blank) boş")
+                .foregroundStyle(.secondary)
+            if !questions.isEmpty {
+                DisclosureGroup("Cevap anahtarı") {
+                    Grid(horizontalSpacing: 16, verticalSpacing: 8) {
+                        GridRow {
+                            Text("Soru")
+                            Text("Cevabım")
+                            Text("Anahtar")
+                            Text("Durum")
+                        }
+                        .font(.caption)
+                        ForEach(questions) { question in
+                            GridRow {
+                                Text(question.questionNumber, format: .number)
+                                Text(question.studentAnswer ?? "—")
+                                Text(question.correctAnswer ?? "—")
+                                switch question.status {
+                                case .correct: Image(systemName: "checkmark").foregroundStyle(.green).accessibilityLabel("Doğru")
+                                case .wrong: Image(systemName: "xmark").foregroundStyle(.red).accessibilityLabel("Yanlış")
+                                case .blank: Text("Boş").foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                    .monospacedDigit()
+                    .padding(.vertical, 8)
+                }
+            }
+        }
+        .padding(.vertical, 5)
     }
 }
 

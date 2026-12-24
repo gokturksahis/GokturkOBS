@@ -149,25 +149,27 @@ enum AppleIntelligenceService {
     static func cachedAnswer(for question: String) -> String {
         let facts = UserDefaults.standard.stringArray(forKey: cachedFactsKey) ?? []
         guard !facts.isEmpty else {
-            return "Önce GöktürkOBS'u açıp güncel OBS verilerini yükleyin."
+            return String(localized: "Open GöktürkOBS and load your latest OBS data first.")
         }
         let normalized = question.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "tr_TR"))
         let prefixes: [String]
-        if normalized.contains("yemek") || normalized.contains("tatli") || normalized.contains("tavuk") {
+        if ["yemek", "tatli", "tavuk", "food", "meal", "lunch"].contains(where: normalized.contains) {
             prefixes = ["Yemek:"]
-        } else if normalized.contains("ders") || normalized.contains("program") {
+        } else if ["ders", "program", "class", "schedule", "lesson"].contains(where: normalized.contains) {
             prefixes = []
-        } else if normalized.contains("odev") {
+        } else if normalized.contains("odev") || normalized.contains("homework") || normalized.contains("assignment") {
             prefixes = ["Ödev:"]
-        } else if normalized.contains("duyuru") {
+        } else if normalized.contains("duyuru") || normalized.contains("announcement") {
             prefixes = ["Duyuru:"]
         } else {
-            return "Bu soruyu yalnızca GöktürkOBS'ta yüklenmiş OBS verileriyle yanıtlayabiliyorum."
+            return String(localized: "I can only answer questions using OBS data loaded in GöktürkOBS.")
         }
         let answer = facts.filter { fact in
             prefixes.isEmpty || prefixes.contains { prefix in fact.hasPrefix(prefix) }
         }
-        return answer.isEmpty ? "Bu konu için yüklenmiş OBS verisi bulunmuyor." : answer.joined(separator: " · ")
+        return answer.isEmpty
+            ? String(localized: "No loaded OBS data was found for this topic.")
+            : answer.joined(separator: " · ")
     }
 
     static func availabilityMessage() -> String? {
@@ -439,21 +441,21 @@ enum AppleIntelligenceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Apple Intelligence şu anda kullanılamıyor."
-        case .emptyResponse: "Apple Intelligence boş bir yanıt verdi."
+        case .unavailable: String(localized: "Apple Intelligence is currently unavailable.")
+        case .emptyResponse: String(localized: "Apple Intelligence returned an empty response.")
         }
     }
 }
 
 struct AskGokturkOBSIntent: AppIntent {
-    static let title: LocalizedStringResource = "GöktürkOBS'a Sor"
-    static let description = IntentDescription("Yüklenmiş OBS verilerinden ders, ödev, yemek veya duyuru bilgisi getirir.")
+    static let title: LocalizedStringResource = "Ask GöktürkOBS"
+    static let description = IntentDescription("Answers questions about loaded OBS classes, homework, meals, and announcements.")
 
-    @Parameter(title: "Soru")
+    @Parameter(title: "Question")
     var question: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("GöktürkOBS'a \(\.$question) sor")
+        Summary("Ask GöktürkOBS \(\.$question)")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
@@ -468,9 +470,403 @@ struct GokturkOBSShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AskGokturkOBSIntent(),
-            phrases: ["\(.applicationName) ile GöktürkOBS'a sor"],
-            shortTitle: "GöktürkOBS'a Sor",
+            phrases: [
+                "\(.applicationName) ile GöktürkOBS'a sor",
+                "ask \(.applicationName)"
+            ],
+            shortTitle: "Ask GöktürkOBS",
             systemImageName: "brain.head.profile"
         )
+        AppShortcut(
+            intent: TomorrowLessonsIntent(),
+            phrases: [
+                "\(.applicationName) ile yarınki derslerimi söyle",
+                "\(.applicationName) yarın hangi derslerim var",
+                "\(.applicationName) tell me my classes for tomorrow",
+                "what classes do I have tomorrow with \(.applicationName)"
+            ],
+            shortTitle: "Tomorrow's Classes",
+            systemImageName: "calendar"
+        )
+        AppShortcut(
+            intent: ActiveHomeworkIntent(),
+            phrases: [
+                "\(.applicationName) aktif ödevlerimi söyle",
+                "\(.applicationName) ödevlerimi göster",
+                "\(.applicationName) tell me my active homework",
+                "show my homework with \(.applicationName)"
+            ],
+            shortTitle: "Active Homework",
+            systemImageName: "book.closed"
+        )
+        AppShortcut(
+            intent: NextLessonIntent(),
+            phrases: [
+                "\(.applicationName) sıradaki dersimi söyle",
+                "\(.applicationName) bir sonraki dersim ne",
+                "\(.applicationName) tell me my next class",
+                "what is my next class with \(.applicationName)"
+            ],
+            shortTitle: "Next Class",
+            systemImageName: "clock"
+        )
+        AppShortcut(
+            intent: GetHomeworkIntent(),
+            phrases: ["\(.applicationName) get my homework"],
+            shortTitle: "Get Homework",
+            systemImageName: "book.closed"
+        )
+        AppShortcut(
+            intent: GetActiveHomeworkIntent(),
+            phrases: ["\(.applicationName) get my active homework"],
+            shortTitle: "Get Active Homework",
+            systemImageName: "checkmark.circle"
+        )
+    }
+}
+
+private enum SiriOBSData {
+    @MainActor
+    static func loadModel() async -> AppModel {
+        let model = AppModel()
+        await model.retryWithAutomaticLogin()
+        return model
+    }
+
+    static func tomorrowLessons(from schedule: LessonSchedule, now: Date = Date()) -> String {
+        let calendar = Calendar.current
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) else {
+            return String(localized: "Could not determine tomorrow's schedule.")
+        }
+
+        let lessons = ScheduleDashboardResolver.lessonsToday(
+            in: schedule,
+            date: tomorrow,
+            calendar: calendar
+        )
+        guard !lessons.isEmpty else {
+            return String(localized: "You have no classes tomorrow.")
+        }
+
+        let items = lessons.map { lesson in
+            let name = lesson.title.isEmpty ? lesson.subject : lesson.title
+            if let time = ScheduleDashboardResolver.timeText(for: lesson, in: schedule) {
+                return "\(time) \(name)"
+            }
+            return name
+        }
+        let formatted = items.formatted(.list(type: .and))
+        return String(localized: "Tomorrow's classes: \(formatted).")
+    }
+
+    static func activeHomework(from homework: [Homework]) -> String {
+        let active = homework.filter { item in
+            guard item.isActive else { return false }
+            let status = item.statusName.folding(
+                options: [.caseInsensitive, .diacriticInsensitive],
+                locale: Locale(identifier: "tr_TR")
+            )
+            return !status.contains("tamam") && !status.contains("bitti")
+        }
+
+        guard !active.isEmpty else {
+            return String(localized: "You have no active homework.")
+        }
+
+        let items = active.prefix(10).map { item in
+            let label = item.lesson.isEmpty
+                ? item.title
+                : String(localized: "\(item.title) (\(item.lesson))")
+            return String(localized: "\(label), due \(item.endDate)")
+        }
+        let formatted = items.formatted(.list(type: .and))
+        let message = String(localized: "Active homework: \(formatted).")
+        return active.count > 10
+            ? String(localized: "\(message) Showing the first 10 assignments.")
+            : message
+    }
+
+    static func nextLesson(from schedule: LessonSchedule, now: Date = Date()) -> String {
+        guard let upcoming = ScheduleDashboardResolver.upcomingDay(
+            in: schedule,
+            date: now,
+            calendar: .current
+        ), let lesson = upcoming.lessons.first else {
+            return String(localized: "No upcoming classes found.")
+        }
+
+        let name = lesson.title.isEmpty ? lesson.subject : lesson.title
+        let day = upcoming.date.formatted(.dateTime.weekday(.wide))
+        if let time = ScheduleDashboardResolver.timeText(for: lesson, in: schedule) {
+            return String(localized: "Your next class is \(name) on \(day) at \(time).")
+        }
+        return String(localized: "Your next class is \(name) on \(day).")
+    }
+}
+
+struct TomorrowLessonsIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Tomorrow's Classes"
+    static let description = IntentDescription("Gets tomorrow's classes from GöktürkOBS.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let model = await SiriOBSData.loadModel()
+        let answer = await MainActor.run {
+            guard let schedule = model.schedule else {
+                return String(localized: "Schedule unavailable. Sign in to GöktürkOBS.")
+            }
+            return SiriOBSData.tomorrowLessons(from: schedule)
+        }
+        return .result(value: answer)
+    }
+}
+
+struct ActiveHomeworkIntent: AppIntent {
+    static let title: LocalizedStringResource = "Tell Me My Active Homework"
+    static let description = IntentDescription("Lists active homework in GöktürkOBS.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let model = await SiriOBSData.loadModel()
+        let answer = await MainActor.run {
+            if !model.authenticated || model.homeworkError != nil {
+                return String(localized: "Homework unavailable. Sign in to GöktürkOBS.")
+            }
+            return SiriOBSData.activeHomework(from: model.homework)
+        }
+        return .result(value: answer)
+    }
+}
+
+struct NextLessonIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get My Next Class"
+    static let description = IntentDescription("Gets your next class from GöktürkOBS.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let model = await SiriOBSData.loadModel()
+        let answer = await MainActor.run {
+            guard let schedule = model.schedule else {
+                return String(localized: "Schedule unavailable. Sign in to GöktürkOBS.")
+            }
+            return SiriOBSData.nextLesson(from: schedule)
+        }
+        return .result(value: answer)
+    }
+}
+
+struct HomeworkAppEntity: AppEntity, Identifiable {
+    let id: String
+
+    @Property(title: "Homework ID")
+    var homeworkID: Int
+
+    @Property(title: "Title")
+    var title: String
+
+    @Property(title: "Lesson")
+    var lesson: String
+
+    @Property(title: "Due Date")
+    var dueDate: String
+
+    @Property(title: "Status")
+    var status: String
+
+    @Property(title: "Active")
+    var isActive: Bool
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Homework")
+    static let defaultQuery = HomeworkEntityQuery()
+
+    var displayRepresentation: DisplayRepresentation {
+        let subtitle: LocalizedStringResource = lesson.isEmpty
+            ? "ID: \(homeworkID)"
+            : "\(lesson) · ID: \(homeworkID)"
+        return DisplayRepresentation(
+            title: "\(title)",
+            subtitle: "\(subtitle)"
+        )
+    }
+
+    init(homework: Homework) {
+        id = String(homework.id)
+        homeworkID = homework.id
+        title = homework.title
+        lesson = homework.lesson
+        dueDate = homework.endDate
+        status = homework.statusName
+        isActive = homework.isActive
+    }
+}
+
+struct HomeworkEntityQuery: EntityQuery {
+    func entities(for identifiers: [HomeworkAppEntity.ID]) async throws -> [HomeworkAppEntity] {
+        let homework = try await SiriHomeworkSupport.loadHomework()
+        let requestedIDs = Set(identifiers)
+        return homework
+            .filter { requestedIDs.contains(String($0.id)) }
+            .map(HomeworkAppEntity.init(homework:))
+    }
+
+    func suggestedEntities() async throws -> [HomeworkAppEntity] {
+        try await SiriHomeworkSupport.loadHomework()
+            .prefix(50)
+            .map(HomeworkAppEntity.init(homework:))
+    }
+}
+
+private enum SiriHomeworkError: Error, CustomLocalizedStringResourceConvertible {
+    case unavailable
+    case notFound
+    case fileNotFound
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .unavailable:
+            "Homework unavailable. Sign in to GöktürkOBS first."
+        case .notFound:
+            "The requested homework was not found."
+        case .fileNotFound:
+            "The requested file was not found in this homework."
+        }
+    }
+}
+
+@MainActor
+private enum SiriHomeworkSupport {
+    static func loadModel() async throws -> AppModel {
+        let model = AppModel()
+        await model.retryWithAutomaticLogin()
+        guard model.authenticated, model.homeworkError == nil else {
+            throw SiriHomeworkError.unavailable
+        }
+        return model
+    }
+
+    static func loadHomework() async throws -> [Homework] {
+        try await loadModel().homework
+    }
+
+    static func isActive(_ homework: Homework) -> Bool {
+        guard homework.isActive else { return false }
+        let status = homework.statusName.folding(
+            options: [.caseInsensitive, .diacriticInsensitive],
+            locale: Locale(identifier: "tr_TR")
+        )
+        return !status.contains("tamam")
+            && !status.contains("bitti")
+            && !status.contains("teslim edildi")
+    }
+
+    static func details(for homeworkID: Int) async throws -> HomeworkDetail {
+        let model = try await loadModel()
+        return try await model.client.loadHomeworkDetail(id: homeworkID)
+    }
+
+    static func download(fileID: Int, for homeworkID: Int) async throws -> URL {
+        let model = try await loadModel()
+        let detail = try await model.client.loadHomeworkDetail(id: homeworkID)
+        let files = detail.attachFiles + detail.studentAttachFiles + detail.answerFiles
+        guard let file = files.first(where: { $0.fileId == fileID }) else {
+            throw SiriHomeworkError.fileNotFound
+        }
+        guard let downloadsDirectory = FileManager.default.urls(
+            for: .downloadsDirectory,
+            in: .userDomainMask
+        ).first else {
+            throw SiriHomeworkError.unavailable
+        }
+        try FileManager.default.createDirectory(
+            at: downloadsDirectory,
+            withIntermediateDirectories: true
+        )
+
+        let name = URL(fileURLWithPath: file.fileName).lastPathComponent
+        let safeName = name.isEmpty || name == "/" ? "homework-\(file.fileId)" : name
+        let destination = downloadsDirectory.appendingPathComponent(safeName)
+        let data = try await model.client.downloadHomeworkFile(file)
+        try data.write(to: destination, options: .atomic)
+        return destination
+    }
+}
+
+struct GetHomeworkIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Homework"
+    static let description = IntentDescription("Returns homework from GöktürkOBS, including each homework ID.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<[HomeworkAppEntity]> {
+        let homework = try await SiriHomeworkSupport.loadHomework()
+        return .result(value: homework.map(HomeworkAppEntity.init(homework:)))
+    }
+}
+
+struct GetActiveHomeworkIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Active Homework"
+    static let description = IntentDescription("Returns active homework from GöktürkOBS, including each homework ID.")
+
+    func perform() async throws -> some IntentResult & ReturnsValue<[HomeworkAppEntity]> {
+        let homework = try await SiriHomeworkSupport.loadHomework()
+            .filter(SiriHomeworkSupport.isActive)
+        return .result(value: homework.map(HomeworkAppEntity.init(homework:)))
+    }
+}
+
+struct GetHomeworkDetailsIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Homework Details"
+    static let description = IntentDescription("Gets the full details of a selected GöktürkOBS homework item.")
+
+    @Parameter(title: "Homework")
+    var homework: HomeworkAppEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Get details for \(\.$homework)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let detail = try await SiriHomeworkSupport.details(for: Int(homework.id) ?? 0)
+        let description = detail.description.trimmingCharacters(in: .whitespacesAndNewlines)
+        var lines = [
+            String(localized: "ID: \(detail.id)"),
+            detail.title,
+            String(localized: "Lesson: \(detail.lesson)"),
+            String(localized: "Due date: \(detail.endDate)"),
+            String(localized: "Status: \(detail.statusName)")
+        ]
+        if !detail.teaNameSurname.isEmpty {
+            lines.append(String(localized: "Teacher: \(detail.teaNameSurname)"))
+        }
+        if let topic = detail.konuAd, !topic.isEmpty {
+            lines.append(String(localized: "Topic: \(topic)"))
+        }
+        let files = (detail.attachFiles + detail.studentAttachFiles + detail.answerFiles)
+            .map { String(localized: "\($0.fileName) (file ID: \($0.fileId))") }
+        if !files.isEmpty {
+            lines.append(String(localized: "Files: \(files.formatted(.list(type: .and)))"))
+        }
+        if !description.isEmpty {
+            lines.append(description)
+        }
+        return .result(value: lines.joined(separator: "\n"))
+    }
+}
+
+struct DownloadHomeworkFileIntent: AppIntent {
+    static let title: LocalizedStringResource = "Download Homework File"
+    static let description = IntentDescription("Downloads a homework attachment using the homework ID and file ID.")
+
+    @Parameter(title: "Homework")
+    var homework: HomeworkAppEntity
+
+    @Parameter(title: "File ID")
+    var fileID: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Download file \(\.$fileID) from \(\.$homework)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<URL> {
+        let url = try await SiriHomeworkSupport.download(
+            fileID: fileID,
+            for: Int(homework.id) ?? 0
+        )
+        return .result(value: url)
     }
 }

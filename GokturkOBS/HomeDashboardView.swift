@@ -836,6 +836,7 @@ enum ScheduleDashboardResolver {
     struct UpcomingDay {
         let lessons: [Lesson]
         let dayName: String
+        let date: Date
         let isToday: Bool
     }
 
@@ -850,6 +851,7 @@ enum ScheduleDashboardResolver {
             return UpcomingDay(
                 lessons: todaysLessons,
                 dayName: dayName(for: date, calendar: calendar),
+                date: date,
                 isToday: true
             )
         }
@@ -863,6 +865,7 @@ enum ScheduleDashboardResolver {
                 return UpcomingDay(
                     lessons: lessons,
                     dayName: dayName(for: candidate, calendar: calendar),
+                    date: candidate,
                     isToday: false
                 )
             }

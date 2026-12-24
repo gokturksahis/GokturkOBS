@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		87C000013100000000000001 /* ChallengeExperience.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87C000023100000000000001 /* ChallengeExperience.swift */; };
+		870729A23076900000CB71A2 /* GokturkOBS-Icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 870729A33076900000CB71A2 /* GokturkOBS-Icon.icon */; };
 		870729BD30769BA100CB71A2 /* foodList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870729BC30769BA100CB71A2 /* foodList.swift */; };
 		870729BF30769F9D00CB71A2 /* SidebarProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870729BE30769F9D00CB71A2 /* SidebarProfileView.swift */; };
 		870729C130769FC900CB71A2 /* StudentProfileHTMLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870729C030769FC900CB71A2 /* StudentProfileHTMLParser.swift */; };
@@ -27,9 +27,13 @@
 		877270FD30753F28001C9D63 /* login.swift in Sources */ = {isa = PBXBuildFile; fileRef = 877270F230753F28001C9D63 /* login.swift */; };
 		877270FE30753F28001C9D63 /* homework.swift in Sources */ = {isa = PBXBuildFile; fileRef = 877270F030753F28001C9D63 /* homework.swift */; };
 		877270FF30753F28001C9D63 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8772710030753F28001C9D63 /* KeychainService.swift */; };
+		87CA2BED30D057C600966CAD /* AppRuntimeMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87CA2BEC30D057C600966CAD /* AppRuntimeMode.swift */; };
 		87D69D30309CCB8F00AF9A73 /* CafeteriaIntelligenceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D69D2F309CCB8F00AF9A73 /* CafeteriaIntelligenceModels.swift */; };
 		87D69D34309CCBB000AF9A73 /* MenuContentExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D69D33309CCBB000AF9A73 /* MenuContentExtractor.swift */; };
 		87D69D36309CCBD200AF9A73 /* MenuAIParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D69D35309CCBD200AF9A73 /* MenuAIParser.swift */; };
+		87F99AE430D1C31B0089AA7F /* GokturkOBS-InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 87F99AE230D1C31B0089AA7F /* GokturkOBS-InfoPlist.xcstrings */; };
+		87F99AE530D1C31B0089AA7F /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 87F99AE130D1C31B0089AA7F /* AppShortcuts.xcstrings */; };
+		87F99AE630D1C31B0089AA7F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 87F99AE330D1C31B0089AA7F /* Localizable.xcstrings */; };
 		87FCF78B307AB69500F9AF20 /* TaramalarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCF78A307AB69500F9AF20 /* TaramalarView.swift */; };
 		87FCF793307AC4AD00F9AF20 /* FoodMenuParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCF792307AC4AD00F9AF20 /* FoodMenuParser.swift */; };
 		87FCF795307AC4DF00F9AF20 /* PortalFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCF794307AC4DF00F9AF20 /* PortalFeatures.swift */; };
@@ -47,8 +51,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		87C000023100000000000001 /* ChallengeExperience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeExperience.swift; sourceTree = "<group>"; };
 		000000000000000000000120 /* GokturkOBS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GokturkOBS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		870729A33076900000CB71A2 /* GokturkOBS-Icon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "GokturkOBS-Icon.icon"; sourceTree = "<group>"; };
 		870729BC30769BA100CB71A2 /* foodList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = foodList.swift; sourceTree = "<group>"; };
 		870729BE30769F9D00CB71A2 /* SidebarProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarProfileView.swift; sourceTree = "<group>"; };
 		870729C030769FC900CB71A2 /* StudentProfileHTMLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudentProfileHTMLParser.swift; sourceTree = "<group>"; };
@@ -71,39 +75,22 @@
 		877270F430753F28001C9D63 /* MyApp-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MyApp-Bridging-Header.h"; sourceTree = "<group>"; };
 		877270F530753F28001C9D63 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		8772710030753F28001C9D63 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
+		87CA2BEC30D057C600966CAD /* AppRuntimeMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRuntimeMode.swift; sourceTree = "<group>"; };
 		87D69D2F309CCB8F00AF9A73 /* CafeteriaIntelligenceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CafeteriaIntelligenceModels.swift; sourceTree = "<group>"; };
 		87D69D33309CCBB000AF9A73 /* MenuContentExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuContentExtractor.swift; sourceTree = "<group>"; };
 		87D69D35309CCBD200AF9A73 /* MenuAIParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuAIParser.swift; sourceTree = "<group>"; };
+		87F99AE130D1C31B0089AA7F /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
+		87F99AE230D1C31B0089AA7F /* GokturkOBS-InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "GokturkOBS-InfoPlist.xcstrings"; sourceTree = "<group>"; };
+		87F99AE330D1C31B0089AA7F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		87FCF78A307AB69500F9AF20 /* TaramalarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaramalarView.swift; sourceTree = "<group>"; };
 		87FCF792307AC4AD00F9AF20 /* FoodMenuParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodMenuParser.swift; sourceTree = "<group>"; };
 		87FCF794307AC4DF00F9AF20 /* PortalFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortalFeatures.swift; sourceTree = "<group>"; };
 		87FCF796307AD24D00F9AF20 /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDashboardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		8774FF31307F635A00680A3E /* Exceptions for "GokturkOBSTests" folder in "GokturkOBS" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"GokturkOBS-Icon.icon",
-			);
-			target = 000000000000000100000000 /* GokturkOBS */;
-		};
-		8774FF32307F635A00680A3E /* Exceptions for "GokturkOBSTests" folder in "GokturkOBSTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"GokturkOBS-Icon.icon",
-			);
-			target = 870729C530797B1E00CB71A2 /* GokturkOBSTests */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		870729C730797B1E00CB71A2 /* GokturkOBSTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				8774FF31307F635A00680A3E /* Exceptions for "GokturkOBSTests" folder in "GokturkOBS" target */,
-				8774FF32307F635A00680A3E /* Exceptions for "GokturkOBSTests" folder in "GokturkOBSTests" target */,
-			);
 			path = GokturkOBSTests;
 			sourceTree = "<group>";
 		};
@@ -145,6 +132,10 @@
 		877270F630753F28001C9D63 /* GokturkOBS */ = {
 			isa = PBXGroup;
 			children = (
+				87F99AE130D1C31B0089AA7F /* AppShortcuts.xcstrings */,
+				87F99AE230D1C31B0089AA7F /* GokturkOBS-InfoPlist.xcstrings */,
+				87F99AE330D1C31B0089AA7F /* Localizable.xcstrings */,
+				870729A33076900000CB71A2 /* GokturkOBS-Icon.icon */,
 				877270EF30753F28001C9D63 /* exams.swift */,
 				877270EE30753F28001C9D63 /* Assets.xcassets */,
 				877270F030753F28001C9D63 /* homework.swift */,
@@ -171,8 +162,8 @@
 				87472051309E3823008292CD /* HomeworkCheckView.swift */,
 				87472061309E3823008292CD /* NotificationService.swift */,
 				87472071309E3823008292CD /* BackgroundRefreshService.swift */,
-				87C000023100000000000001 /* ChallengeExperience.swift */,
 				87472041309E3823008292CD /* GokturkOBS.entitlements */,
+				87CA2BEC30D057C600966CAD /* AppRuntimeMode.swift */,
 			);
 			path = GokturkOBS;
 			sourceTree = "<group>";
@@ -240,6 +231,7 @@
 			knownRegions = (
 				en,
 				Base,
+				tr,
 			);
 			mainGroup = 000000000000000000000001;
 			minimizedProjectReferenceProxies = 1;
@@ -258,7 +250,11 @@
 		000000000000000140000000 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
+				870729A23076900000CB71A2 /* GokturkOBS-Icon.icon in Resources */,
 				877270F730753F28001C9D63 /* README.md in Resources */,
+				87F99AE430D1C31B0089AA7F /* GokturkOBS-InfoPlist.xcstrings in Resources */,
+				87F99AE530D1C31B0089AA7F /* AppShortcuts.xcstrings in Resources */,
+				87F99AE630D1C31B0089AA7F /* Localizable.xcstrings in Resources */,
 				877270F830753F28001C9D63 /* Assets.xcassets in Resources */,
 				877270F930753F28001C9D63 /* LICENSE in Resources */,
 			);
@@ -297,7 +293,7 @@
 				877270FE30753F28001C9D63 /* homework.swift in Sources */,
 				87D69D36309CCBD200AF9A73 /* MenuAIParser.swift in Sources */,
 				877270FF30753F28001C9D63 /* KeychainService.swift in Sources */,
-				87C000013100000000000001 /* ChallengeExperience.swift in Sources */,
+				87CA2BED30D057C600966CAD /* AppRuntimeMode.swift in Sources */,
 			);
 		};
 		870729C230797B1E00CB71A2 /* Sources */ = {
@@ -452,8 +448,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = GokturkOBS;
-				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphoneos*]" = "";
-				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphonesimulator*]" = "";
+				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphoneos*]" = "GokturkOBS-Icon";
+				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphonesimulator*]" = "GokturkOBS-Icon";
 				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]" = "GokturkOBS-Icon";
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = GokturkOBS/GokturkOBS.entitlements;
@@ -517,8 +513,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = GokturkOBS;
-				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphoneos*]" = "";
-				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphonesimulator*]" = "";
+				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphoneos*]" = "GokturkOBS-Icon";
+				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphonesimulator*]" = "GokturkOBS-Icon";
 				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]" = "GokturkOBS-Icon";
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = GokturkOBS/GokturkOBS.entitlements;

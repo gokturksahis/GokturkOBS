@@ -12,6 +12,7 @@ import FoundationModels
 #endif
 
 private let defaultPortalURL = "https://tedemkolejiobs.com"
+
 var baseURL: URL {
     URL(string: UserDefaults.standard.string(forKey: "portalBaseURL") ?? defaultPortalURL)
         ?? URL(string: defaultPortalURL)!
@@ -59,13 +60,13 @@ extension View {
 @MainActor
 @Observable
 final class AppModel {
-    let runtimeMode: AppRuntimeMode
     var username = ""
     var password = ""
     var portalAddress = UserDefaults.standard.string(forKey: "portalBaseURL") ?? defaultPortalURL
     var schedule: LessonSchedule?
     var homework: [Homework] = []
     var examDashboard: ExamDashboard?
+    var odsSource: ODSSource?
     var announcements: [PortalRecord] = []
     var examReport: ExamSchoolReport?
     var isLoadingExamReport = false
@@ -166,6 +167,7 @@ final class AppModel {
     @ObservationIgnored private var foodPhotoPrefetchTask: Task<Void, Never>?
     @ObservationIgnored private var foodMenuAnalysisTask: Task<Void, Never>?
     @ObservationIgnored private var suppressRememberedAccountOnce = false
+    @ObservationIgnored private let runtimeMode: AppRuntimeMode
 
     init(runtimeMode: AppRuntimeMode = .production) {
         self.runtimeMode = runtimeMode
@@ -1058,6 +1060,7 @@ final class AppModel {
         schedule = nil
         homework = []
         examDashboard = nil
+        odsSource = nil
         isLoadingSchedule = true
         isLoadingHomework = true
         isLoadingExams = true
@@ -2519,23 +2522,223 @@ struct RootView: View {
     let model: AppModel
     let runtimeMode: AppRuntimeMode
     @AppStorage("appAppearance") private var appearance = AppAppearance.system.rawValue
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var trace: CGFloat = 0
+    @State private var traced = false
+    @State private var reveal: CGFloat = 0
+    @State private var launchFinished = false
 
     var body: some View {
-        Group {
+        ZStack {
             if runtimeMode == .challenge {
                 ChallengeExperienceView()
-            } else if model.isLoading {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("i am groot").foregroundStyle(.secondary)
-                }
-            } else if model.authenticated {
-                MainView(model: model)
             } else {
-                LoginView(model: model)
+                if !model.isLoading {
+                    Group {
+                        if model.authenticated {
+                            MainView(model: model)
+                        } else {
+                            LoginView(model: model)
+                        }
+                    }
+                    .offset(y: reduceMotion ? 0 : (1 - reveal) * 36)
+                    .allowsHitTesting(launchFinished)
+                    .accessibilityHidden(!launchFinished)
+                }
+                if !launchFinished {
+                    LaunchCurtain(trace: reduceMotion ? 1 : trace, reveal: reveal)
+                        .ignoresSafeArea()
+                        .transition(.identity)
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("GöktürkOBS")
+                }
+            }
+        }
+        .onAppear {
+            guard runtimeMode == .production, !reduceMotion, trace == 0 else { return }
+            withAnimation(.linear(duration: 0.72)) {
+                trace = 1
+            } completion: {
+                traced = true
+            }
+        }
+        .onChange(of: !model.isLoading && (reduceMotion || traced), initial: true) { _, ready in
+            guard runtimeMode == .production, ready, !launchFinished else { return }
+            withAnimation(reduceMotion ? nil : .timingCurve(0.42, 0, 0.18, 1, duration: 0.82), completionCriteria: .removed) {
+                reveal = 1
+            } completion: {
+                withTransaction(Transaction(animation: nil)) {
+                    launchFinished = true
+                }
             }
         }
         .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
+    }
+}
+
+/// The curtain moves independently of the native navigation and toolbar layers.
+@Animatable
+private struct LaunchCurtain: View {
+    var trace: CGFloat
+    var reveal: CGFloat
+
+    var body: some View {
+        let ink = Color(red: 0.038, green: 0.066, blue: 0.078)
+        let gold = Color(red: 1, green: 0.82, blue: 0.22)
+        let mint = Color(red: 0.26, green: 0.92, blue: 0.61)
+        let light = LinearGradient(colors: [mint, gold, .white, gold, mint],
+                                   startPoint: .leading, endPoint: .trailing)
+        let pulse = sin(.pi * reveal)
+        let exit = min(1, reveal * 2.4)
+        ZStack {
+            LaunchRevealShape(progress: reveal)
+                .fill(light)
+                .offset(y: pulse * 5)
+                .blur(radius: pulse * 9)
+                .opacity(pulse)
+            LaunchRevealShape(progress: reveal)
+                .fill(light)
+                .offset(y: pulse * 1.8)
+            LaunchRevealShape(progress: reveal)
+                .fill(ink)
+            if exit < 1 {
+                LaunchSVGLogo(trace: trace, gold: gold, mint: mint)
+                    .scaleEffect(0.94 + 0.06 * sin(trace * .pi / 2) - 0.08 * exit)
+                    .offset(y: 19 * exit - 4 * sin(.pi * exit))
+                    .blur(radius: 4 * exit * exit)
+                    .opacity(1 - exit * exit)
+            }
+        }
+        .clipped()
+        .opacity(min(1, max(0, (1 - reveal) * 14)))
+    }
+}
+
+private struct LaunchRevealShape: Shape {
+    let progress: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let amount = min(1, max(0, progress))
+        let edge = rect.height * (1 - amount)
+        let wave = sin(.pi * amount) * min(72, rect.height * 0.09)
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: edge + wave * 0.45))
+        path.addCurve(
+            to: CGPoint(x: rect.midX, y: edge - wave),
+            control1: CGPoint(x: rect.width * 0.22, y: edge + wave * 0.45),
+            control2: CGPoint(x: rect.width * 0.27, y: edge - wave)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.maxX, y: edge + wave * 0.45),
+            control1: CGPoint(x: rect.width * 0.73, y: edge - wave),
+            control2: CGPoint(x: rect.width * 0.78, y: edge + wave * 0.45)
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: 0))
+        path.addLine(to: .zero)
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct LaunchSVGLogo: View {
+    let trace: CGFloat
+    let gold: Color
+    let mint: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let side = min(232, size.width, size.height)
+            let scale = side / 1024
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -492, y: -512.5)
+            let rect = CGRect(x: 0, y: 0, width: 1024, height: 1024)
+            let arc = SVGLogoPath(segment: .outline).path(in: rect)
+            let pen = StrokeStyle(lineWidth: 85, lineCap: .round, lineJoin: .round)
+            let head = 0.08 + 1.34 * trace
+            context.stroke(arc, with: .color(.white.opacity(0.12)), style: pen)
+            context.stroke(arc.trimmedPath(from: 0, to: min(1, head)), with: .color(.white), style: pen)
+            if head < 1.4 {
+                let trail = arc.trimmedPath(from: max(0, head - 0.4), to: min(1, head))
+                let color = GraphicsContext.Shading.linearGradient(
+                    Gradient(colors: [gold, mint]), startPoint: CGPoint(x: 400, y: 290),
+                    endPoint: CGPoint(x: 600, y: 730))
+                var glow = context
+                glow.addFilter(.blur(radius: 8))
+                glow.opacity = 0.45
+                glow.stroke(trail, with: color, style: pen)
+                context.stroke(trail, with: color, style: pen)
+            }
+            for (index, segment) in [SVGLogoPath.Segment.upper, .lower].enumerated() {
+                let t = min(1, max(0, (trace - 0.36 - CGFloat(index) * 0.13) / 0.38))
+                guard t > 0 else { continue }
+                let line = SVGLogoPath(segment: segment).path(in: rect)
+                context.stroke(line.trimmedPath(from: 0, to: 1 - pow(1 - t, 3)),
+                               with: .color(.white.opacity(t)), style: StrokeStyle(lineWidth: 40, lineCap: .round))
+            }
+        }
+        .frame(maxWidth: 232, maxHeight: 232)
+    }
+}
+
+/// The original strokes and arc from 04-G-book.svg, without deforming the mark.
+private struct SVGLogoPath: Shape {
+    enum Segment {
+        case outline
+        case upper, lower
+    }
+
+    var segment: Segment
+
+    func path(in rect: CGRect) -> Path {
+        let side = rect.width
+
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            return CGPoint(
+                x: rect.midX + (x - 512) * side / 1024,
+                y: rect.midY + (y - 512) * side / 1024
+            )
+        }
+
+        var path = Path()
+        switch segment {
+        case .outline:
+            path.move(to: point(680, 335))
+            let radius: CGFloat = 230
+            let centerX = 680 - sqrt(radius * radius - 177.5 * 177.5)
+            let centerY: CGFloat = 512.5
+            let start = atan2(335 - centerY, 680 - centerX)
+            let sweep = -(2 * CGFloat.pi - 2 * abs(start))
+            let step = sweep / 3
+            let tangent = 4 / 3 * tan(step / 4)
+
+            // SVG's A230 230 0 1 0 680 690, represented as cubic segments.
+            for index in 0..<3 {
+                let a = start + CGFloat(index) * step
+                let b = a + step
+                path.addCurve(
+                    to: point(centerX + radius * cos(b), centerY + radius * sin(b)),
+                    control1: point(
+                        centerX + radius * (cos(a) - tangent * sin(a)),
+                        centerY + radius * (sin(a) + tangent * cos(a))
+                    ),
+                    control2: point(
+                        centerX + radius * (cos(b) + tangent * sin(b)),
+                        centerY + radius * (sin(b) - tangent * cos(b))
+                    )
+                )
+            }
+            path.addLine(to: point(680, 530))
+            path.addLine(to: point(520, 530))
+        case .upper:
+            path.move(to: point(355, 470))
+            path.addLine(to: point(480, 470))
+        case .lower:
+            path.move(to: point(355, 570))
+            path.addLine(to: point(450, 570))
+        }
+        return path
     }
 }
 

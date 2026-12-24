@@ -1,0 +1,1557 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "—" : {
+
+    },
+    "%" : {
+
+    },
+    "%@" : {
+
+    },
+    "%@ - %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ - %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ puan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ puan"
+          }
+        }
+      }
+    },
+    "%@ · ID: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ID: %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ · Kimlik: %2$lld"
+          }
+        }
+      }
+    },
+    "%@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ (file ID: %lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (file ID: %2$lld)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ (dosya kimliği: %2$lld)"
+          }
+        }
+      }
+    },
+    "%@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ görseli" : {
+
+    },
+    "%@ görselinin kaynak sayfasını aç" : {
+
+    },
+    "%@ profil fotoğrafı" : {
+
+    },
+    "%@ Showing the first 10 assignments." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ İlk 10 ödev gösteriliyor."
+          }
+        }
+      }
+    },
+    "%@ yüklenemedi" : {
+
+    },
+    "%@ yükleniyor…" : {
+
+    },
+    "%@, due %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, due %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ (son teslim: %2$@)"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld"
+          }
+        }
+      }
+    },
+    "%@. ders saati" : {
+
+    },
+    "%@%%" : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld deneme seçildi" : {
+
+    },
+    "%lld denemenin ortalaması" : {
+
+    },
+    "%lld kcal" : {
+
+    },
+    "%lld kitap getir" : {
+
+    },
+    "%lld sınav" : {
+
+    },
+    "%lld soru" : {
+
+    },
+    "%lld soru · %lld doğru · %lld yanlış · %lld boş" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld soru · %2$lld doğru · %3$lld yanlış · %4$lld boş"
+          }
+        }
+      }
+    },
+    "%lld." : {
+
+    },
+    "%lld. sınıf" : {
+
+    },
+    "%lld. soru, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. soru, %2$@"
+          }
+        }
+      }
+    },
+    "7-A / 1234" : {
+
+    },
+    "12. sınıf / Mezun" : {
+
+    },
+    "18 Ekim 2026 · 462,50 puan · 78,25 net" : {
+
+    },
+    "Aç / İndir" : {
+
+    },
+    "Açıklama" : {
+
+    },
+    "Açıldı: %@" : {
+
+    },
+    "Active" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktif"
+          }
+        }
+      }
+    },
+    "Active Homework" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktif Ödevlerim"
+          }
+        }
+      }
+    },
+    "Active homework: %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktif ödevleriniz: %@."
+          }
+        }
+      }
+    },
+    "Adet" : {
+
+    },
+    "Adres" : {
+
+    },
+    "Akbim OBS" : {
+
+    },
+    "Akbim ODS" : {
+
+    },
+    "Akbim ODS · App Store" : {
+
+    },
+    "Akbim ODS · Google Play" : {
+
+    },
+    "Akbim ODS’den sınav ekle" : {
+
+    },
+    "AKBİM okul adresi" : {
+
+    },
+    "Aktif" : {
+
+    },
+    "aktif ödev" : {
+
+    },
+    "Aktif ödev bulunmuyor." : {
+
+    },
+    "Aktif Ödevler" : {
+
+    },
+    "Aktif Ödevler, %lld" : {
+
+    },
+    "Alıcı" : {
+
+    },
+    "Alıcı ara" : {
+
+    },
+    "Alt menüyü daraltır" : {
+
+    },
+    "Alt menüyü genişletir" : {
+
+    },
+    "Alt sınır" : {
+
+    },
+    "Ana Sayfa" : {
+
+    },
+    "Ana Sayfayı Yenile" : {
+
+    },
+    "Anahtar" : {
+
+    },
+    "Answers questions about loaded OBS classes, homework, meals, and announcements." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yüklenmiş OBS dersleri, ödevler, yemekler ve duyurular hakkındaki soruları yanıtlar."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is currently unavailable." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Apple Intelligence şu anda kullanılamıyor."
+          }
+        }
+      }
+    },
+    "Apple Intelligence returned an empty response." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Apple Intelligence boş bir yanıt döndürdü."
+          }
+        }
+      }
+    },
+    "Ara" : {
+
+    },
+    "Aramayı temizle" : {
+
+    },
+    "Arka Plan Yenileme" : {
+
+    },
+    "Ask GöktürkOBS" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "GöktürkOBS’ye Sor"
+          }
+        }
+      }
+    },
+    "Ask GöktürkOBS ${question}" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "GöktürkOBS’ye sor: ${question}"
+          }
+        }
+      }
+    },
+    "Ayarlar" : {
+
+    },
+    "Başarı" : {
+
+    },
+    "Başarı (%)" : {
+
+    },
+    "Başlangıç: %@" : {
+
+    },
+    "Beni Hatırla" : {
+
+    },
+    "Bildirimler" : {
+
+    },
+    "Bildirimler ve Yenileme" : {
+
+    },
+    "Bilgiler yüklenemedi" : {
+
+    },
+    "Bir bölüm seçin" : {
+
+    },
+    "Bitiş: %@" : {
+
+    },
+    "Bitti" : {
+
+    },
+    "Boş" : {
+
+    },
+    "Bu dönem için devamsızlık kaydı bulunmuyor." : {
+
+    },
+    "Bu gün için ders bulunamadı." : {
+
+    },
+    "Bu sınav için cevap anahtarı veya öğrenci cevabı paylaşılmamış." : {
+
+    },
+    "Bu sınav için kazanım bilgisi paylaşılmamış." : {
+
+    },
+    "Bugün için yemek listesi bulunamadı." : {
+
+    },
+    "Bugün okulda neler oluyor?" : {
+
+    },
+    "Bugün okulda neler var?" : {
+
+    },
+    "Bugünün Ders Programı" : {
+
+    },
+    "çanta hazırsa biz de hazırız" : {
+
+    },
+    "Cevabım" : {
+
+    },
+    "Cevap anahtarı" : {
+
+    },
+    "Cevap Anahtarı" : {
+
+    },
+    "Cevap analizi bulunamadı" : {
+
+    },
+    "Cevap analizi özet D/Y/B değerleriyle uyuşmuyor." : {
+
+    },
+    "Challenge" : {
+
+    },
+    "Çıkış Yap" : {
+
+    },
+    "Could not determine tomorrow's schedule." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yarının ders programı belirlenemedi."
+          }
+        }
+      }
+    },
+    "D" : {
+
+    },
+    "Daha Fazla" : {
+
+    },
+    "Deneme Sınavı" : {
+
+    },
+    "Deneme Sınavları" : {
+
+    },
+    "Deneme Sınavları bölümünü açar" : {
+
+    },
+    "Deneme sınavları yükleniyor…" : {
+
+    },
+    "Deneme Sınavlarına Git" : {
+
+    },
+    "Denemeleri Karşılaştır" : {
+
+    },
+    "Denemeleri Seç" : {
+
+    },
+    "Ders" : {
+
+    },
+    "DERS PROGRAMI" : {
+
+    },
+    "Ders Programı" : {
+
+    },
+    "Ders Programı bölümünü açar" : {
+
+    },
+    "Ders programı bulunamadı" : {
+
+    },
+    "Ders programı yok" : {
+
+    },
+    "Ders programı yükleniyor…" : {
+
+    },
+    "Ders Programına Git" : {
+
+    },
+    "Ders sonuçları" : {
+
+    },
+    "Ders Sonuçları" : {
+
+    },
+    "Dersler" : {
+
+    },
+    "Devamsızlık" : {
+
+    },
+    "Devamsızlık bilgileri yüklenemedi" : {
+
+    },
+    "Devamsızlık bilgileri yükleniyor…" : {
+
+    },
+    "Diğer özellikleri kullanmaya devam edebilirsiniz." : {
+
+    },
+    "Doğru" : {
+
+    },
+    "Doğru: %lld" : {
+
+    },
+    "Dosya bulunmuyor" : {
+
+    },
+    "Download file ${fileID} from ${homework}" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev dosyasını indir: ${homework} · dosya kimliği ${fileID}"
+          }
+        }
+      }
+    },
+    "Download Homework File" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev Dosyasını İndir"
+          }
+        }
+      }
+    },
+    "Downloads a homework attachment using the homework ID and file ID." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev kimliği ve dosya kimliğini kullanarak ödev ekini indirir."
+          }
+        }
+      }
+    },
+    "Due Date" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Son Teslim Tarihi"
+          }
+        }
+      }
+    },
+    "Due date: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Son teslim tarihi: %@"
+          }
+        }
+      }
+    },
+    "Durum" : {
+
+    },
+    "Duyurular" : {
+
+    },
+    "Düzenle" : {
+
+    },
+    "Etkinlikler" : {
+
+    },
+    "File ID" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dosya Kimliği"
+          }
+        }
+      }
+    },
+    "Files: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dosyalar: %@"
+          }
+        }
+      }
+    },
+    "Focus" : {
+
+    },
+    "Gelen Kutusu" : {
+
+    },
+    "Genel Deneme Sınavı" : {
+
+    },
+    "Genel Durum · %@" : {
+
+    },
+    "Gerçek öğrenci bilgileri yerine kurgusal içerik gösterir." : {
+
+    },
+    "Get Active Homework" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktif Ödevlerimi Göster"
+          }
+        }
+      }
+    },
+    "Get details for ${homework}" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev ayrıntılarını göster: ${homework}"
+          }
+        }
+      }
+    },
+    "Get Homework" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödevlerimi Göster"
+          }
+        }
+      }
+    },
+    "Get Homework Details" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev Ayrıntılarını Göster"
+          }
+        }
+      }
+    },
+    "Get My Next Class" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bir Sonraki Dersimi Göster"
+          }
+        }
+      }
+    },
+    "Get Tomorrow's Classes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yarınki Derslerimi Göster"
+          }
+        }
+      }
+    },
+    "Getirilecek Kitaplar" : {
+
+    },
+    "Gets the full details of a selected GöktürkOBS homework item." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "GöktürkOBS’de seçilen ödevin tüm ayrıntılarını getirir."
+          }
+        }
+      }
+    },
+    "Gets tomorrow's classes from GöktürkOBS." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yarınki derslerinizi GöktürkOBS’den getirir."
+          }
+        }
+      }
+    },
+    "Gets your next class from GöktürkOBS." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bir sonraki dersinizi GöktürkOBS’den getirir."
+          }
+        }
+      }
+    },
+    "Giriş Yap" : {
+
+    },
+    "Giriş yapılıyor..." : {
+
+    },
+    "GöktürkOBS" : {
+
+    },
+    "Gönder" : {
+
+    },
+    "Gönderen" : {
+
+    },
+    "Gönderilenler" : {
+
+    },
+    "Görseller: Yemek.com tarifleri" : {
+
+    },
+    "Görünüm" : {
+
+    },
+    "Gün" : {
+
+    },
+    "Gün:" : {
+
+    },
+    "Hadi bakalım, sırada ne var?" : {
+
+    },
+    "Henüz deneme sınavı bulunmuyor." : {
+
+    },
+    "Henüz tarama sonucu bulunamadı." : {
+
+    },
+    "Hesap" : {
+
+    },
+    "Hesap Değiştir" : {
+
+    },
+    "Hızlı Erişim" : {
+
+    },
+    "Homework" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev"
+          }
+        }
+      }
+    },
+    "Homework ID" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödev Kimliği"
+          }
+        }
+      }
+    },
+    "Homework unavailable. Sign in to GöktürkOBS first." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödevlere erişilemiyor. Önce GöktürkOBS’ye giriş yapın."
+          }
+        }
+      }
+    },
+    "Homework unavailable. Sign in to GöktürkOBS." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ödevlere erişilemiyor. GöktürkOBS’ye giriş yapın."
+          }
+        }
+      }
+    },
+    "I can only answer questions using OBS data loaded in GöktürkOBS." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yalnızca GöktürkOBS’ye yüklenmiş OBS verilerini kullanarak soruları yanıtlayabilirim."
+          }
+        }
+      }
+    },
+    "ID: %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kimlik: %lld"
+          }
+        }
+      }
+    },
+    "İl" : {
+
+    },
+    "İlleri getir" : {
+
+    },
+    "Kapat" : {
+
+    },
+    "Karşılaştır" : {
+
+    },
+    "Karşılaştırma hazır" : {
+
+    },
+    "Karşılaştırmak istediğin denemeleri seç." : {
+
+    },
+    "Katılımcı sayıları" : {
+
+    },
+    "Kayıt bulunamadı" : {
+
+    },
+    "Kayıtlı devamsızlık yok" : {
+
+    },
+    "Kazanım Analizi" : {
+
+    },
+    "Kazanım analizi bulunamadı" : {
+
+    },
+    "Kazanım analizi yüklenemedi." : {
+
+    },
+    "Kazanım analizi yükleniyor..." : {
+
+    },
+    "Kontrol yok" : {
+
+    },
+    "Konu" : {
+
+    },
+    "Konu / Kazanım" : {
+
+    },
+    "Kurum" : {
+
+    },
+    "Kurum seç" : {
+
+    },
+    "Kurumunuz tarafından henüz yemek listesi yüklenmemiş." : {
+
+    },
+    "Lesson" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ders"
+          }
+        }
+      }
+    },
+    "Lesson: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ders: %@"
+          }
+        }
+      }
+    },
+    "Lists active homework in GöktürkOBS." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "GöktürkOBS’deki aktif ödevlerinizi listeler."
+          }
+        }
+      }
+    },
+    "Menü otomatik ayrıştırılamadı" : {
+
+    },
+    "Merhaba" : {
+
+    },
+    "Merhaba %@" : {
+
+    },
+    "Merhaba Göktürk" : {
+
+    },
+    "Mesaj yüklenemedi" : {
+
+    },
+    "Mesaj yükleniyor…" : {
+
+    },
+    "Mesajlar" : {
+
+    },
+    "Mesajlar yüklenemedi" : {
+
+    },
+    "Mesajlar yükleniyor…" : {
+
+    },
+    "Net" : {
+
+    },
+    "Net: %@" : {
+
+    },
+    "Netler" : {
+
+    },
+    "Next Class" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sıradaki Dersim"
+          }
+        }
+      }
+    },
+    "No loaded OBS data was found for this topic." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bu konuyla ilgili yüklenmiş OBS verisi bulunamadı."
+          }
+        }
+      }
+    },
+    "No upcoming classes found." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yaklaşan ders bulunamadı."
+          }
+        }
+      }
+    },
+    "Not: %@" : {
+
+    },
+    "Ödev ayrıntılarını açar" : {
+
+    },
+    "Ödev Ayrıntısı" : {
+
+    },
+    "Ödev Kontrol" : {
+
+    },
+    "Ödev Kontrol & Kitap" : {
+
+    },
+    "Ödev kontrol bölümünü açar" : {
+
+    },
+    "Ödev kontrolü olan ders yok. Yukarıdan seçin." : {
+
+    },
+    "Ödev Özeti" : {
+
+    },
+    "Ödev yok" : {
+
+    },
+    "Ödev yüklenemedi" : {
+
+    },
+    "Ödev yükleniyor..." : {
+
+    },
+    "Ödevler" : {
+
+    },
+    "Ödevler alınamadı" : {
+
+    },
+    "Ödevler bölümünü açar" : {
+
+    },
+    "Ödevler yükleniyor…" : {
+
+    },
+    "Ödevlere Git" : {
+
+    },
+    "ODS sunucusu" : {
+
+    },
+    "Öğrenci" : {
+
+    },
+    "Öğrenci Cevabı" : {
+
+    },
+    "Öğrenci no veya T.C. kimlik no" : {
+
+    },
+    "Öğrenci Numarası" : {
+
+    },
+    "Öğretmen yorumu" : {
+
+    },
+    "Öğretmenlerim" : {
+
+    },
+    "Okul veya ilçe ara" : {
+
+    },
+    "okul.ozdebir.net" : {
+
+    },
+    "Önceki günler" : {
+
+    },
+    "Open GöktürkOBS and load your latest OBS data first." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Önce GöktürkOBS’yi açıp en güncel OBS verilerinizi yükleyin."
+          }
+        }
+      }
+    },
+    "Orijinal PDF" : {
+
+    },
+    "Örnek Veri Modu" : {
+
+    },
+    "ÖZDEBİR, soru görsellerini ve yanlış cevapların video çözümlerini Akbim ODS mobil uygulamasında sunuyor." : {
+
+    },
+    "Özet" : {
+
+    },
+    "Pasif" : {
+
+    },
+    "PDF Olarak Kaydet" : {
+
+    },
+    "Profil" : {
+
+    },
+    "Profil bilgilerini gösterir" : {
+
+    },
+    "Profil bilgisi alınamadı" : {
+
+    },
+    "Profil menüsü" : {
+
+    },
+    "Puan" : {
+
+    },
+    "Puan ve sıralama" : {
+
+    },
+    "Question" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Soru"
+          }
+        }
+      }
+    },
+    "Renkli Yazdır" : {
+
+    },
+    "Returns active homework from GöktürkOBS, including each homework ID." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "GöktürkOBS’deki aktif ödevlerinizi ödev kimlikleriyle birlikte getirir."
+          }
+        }
+      }
+    },
+    "Returns homework from GöktürkOBS, including each homework ID." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "GöktürkOBS’deki ödevlerinizi ödev kimlikleriyle birlikte getirir."
+          }
+        }
+      }
+    },
+    "S.Say" : {
+
+    },
+    "Saat" : {
+
+    },
+    "Schedule unavailable. Sign in to GöktürkOBS." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ders programına erişilemiyor. GöktürkOBS’ye giriş yapın."
+          }
+        }
+      }
+    },
+    "Seçili" : {
+
+    },
+    "Seçili değil" : {
+
+    },
+    "Seçin" : {
+
+    },
+    "Şifre" : {
+
+    },
+    "Şimdi" : {
+
+    },
+    "Siyah-Beyaz Yazdır" : {
+
+    },
+    "Sınav" : {
+
+    },
+    "Sınav bilgileri" : {
+
+    },
+    "Sınav bölümü" : {
+
+    },
+    "Sınav bulunamadı" : {
+
+    },
+    "Sınav detayı alınamadı" : {
+
+    },
+    "Sınav detayları yükleniyor..." : {
+
+    },
+    "Sınav kodu" : {
+
+    },
+    "Sınava ait konu analizi tanımlanmamış." : {
+
+    },
+    "Sınavlar" : {
+
+    },
+    "Sınavlar alınamadı" : {
+
+    },
+    "Sınavlar yükleniyor..." : {
+
+    },
+    "Sınavları getir" : {
+
+    },
+    "Sınıf" : {
+
+    },
+    "Sınıf %@, öğrenci numarası %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sınıf %1$@, öğrenci numarası %2$@"
+          }
+        }
+      }
+    },
+    "Sınıf Kodu" : {
+
+    },
+    "Sıradaki" : {
+
+    },
+    "Son Deneme Sınavı" : {
+
+    },
+    "Sonraki günler" : {
+
+    },
+    "Sonuçlar yükleniyor…" : {
+
+    },
+    "Soru" : {
+
+    },
+    "Spend some time on %@" : {
+
+    },
+    "SS" : {
+
+    },
+    "Status" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durum"
+          }
+        }
+      }
+    },
+    "Status: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durum: %@"
+          }
+        }
+      }
+    },
+    "Sunucuyu değiştir" : {
+
+    },
+    "Tarama bölümü" : {
+
+    },
+    "Tarama Detayı" : {
+
+    },
+    "Tarama detayları hazırlanıyor..." : {
+
+    },
+    "Tarama detayları yüklenemedi." : {
+
+    },
+    "Tarama detayları yükleniyor..." : {
+
+    },
+    "Tarama sonuçları alınamadı." : {
+
+    },
+    "Taramalar" : {
+
+    },
+    "Taramalar yükleniyor..." : {
+
+    },
+    "Taramaları Yenile" : {
+
+    },
+    "Tarih" : {
+
+    },
+    "TC Kimlik No" : {
+
+    },
+    "Teacher: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Öğretmen: %@"
+          }
+        }
+      }
+    },
+    "Tekrar dene" : {
+
+    },
+    "Tekrar Dene" : {
+
+    },
+    "Tell Me My Active Homework" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktif Ödevlerimi Söyle"
+          }
+        }
+      }
+    },
+    "The requested file was not found in this homework." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "İstenen dosya bu ödevde bulunamadı."
+          }
+        }
+      }
+    },
+    "The requested homework was not found." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "İstenen ödev bulunamadı."
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Başlık"
+          }
+        }
+      }
+    },
+    "Today" : {
+
+    },
+    "Tomorrow's Classes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yarınki Derslerim"
+          }
+        }
+      }
+    },
+    "Tomorrow's classes: %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yarınki dersleriniz: %@."
+          }
+        }
+      }
+    },
+    "Topic: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Konu: %@"
+          }
+        }
+      }
+    },
+    "Toplam devamsızlık" : {
+
+    },
+    "Toplam net" : {
+
+    },
+    "Uygulama" : {
+
+    },
+    "Uygulama Teması" : {
+
+    },
+    "Vazgeç" : {
+
+    },
+    "Veli Adı Soyadı" : {
+
+    },
+    "Veri" : {
+
+    },
+    "Verilerimi Dışa Aktar" : {
+
+    },
+    "Video çözümleri ve kazanımlar" : {
+
+    },
+    "Web sınav raporu gösteriliyor. Mobil DBS ayrıntıları kullanılamıyor: %@" : {
+
+    },
+    "wuhuuuuuuu, yeni bir okul günü" : {
+
+    },
+    "Y" : {
+
+    },
+    "Yaklaşan bir ders bulunmuyor." : {
+
+    },
+    "Yaklaşan bir yemek listesi bulunamadı." : {
+
+    },
+    "Yanlış" : {
+
+    },
+    "Yanlış bilgi göstermemek için orijinal PDF'yi açabilirsiniz." : {
+
+    },
+    "Yanlış: %lld" : {
+
+    },
+    "Yazdır" : {
+
+    },
+    "Yemek Listesi" : {
+
+    },
+    "Yemek listesi alınamadı" : {
+
+    },
+    "Yemek Listesi bölümünü açar" : {
+
+    },
+    "Yemek listesi bulunamadı" : {
+
+    },
+    "Yemek listesi yüklenemedi" : {
+
+    },
+    "Yemek listesi yükleniyor…" : {
+
+    },
+    "Yemek Listesine Git" : {
+
+    },
+    "Yemek Listesini Yeniden İşle" : {
+
+    },
+    "Yeni Mesaj" : {
+
+    },
+    "Yeni Seçim" : {
+
+    },
+    "Yeniden Dene" : {
+
+    },
+    "Yenile" : {
+
+    },
+    "Yoklama Kayıtları" : {
+
+    },
+    "You have no active homework." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktif ödeviniz yok."
+          }
+        }
+      }
+    },
+    "You have no classes tomorrow." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yarın dersiniz yok."
+          }
+        }
+      }
+    },
+    "Your next class is %@ on %@ at %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your next class is %1$@ on %2$@ at %3$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bir sonraki dersiniz: %1$@ (%2$@, saat %3$@)."
+          }
+        }
+      }
+    },
+    "Your next class is %@ on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your next class is %1$@ on %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bir sonraki dersiniz: %1$@ (%2$@)."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}

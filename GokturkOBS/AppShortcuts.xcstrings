@@ -1,0 +1,238 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "${applicationName} aktif ödevlerimi söyle" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "tell me about my active homework in ${applicationName}",
+              "show my homework in ${applicationName}",
+              "check my active homework in ${applicationName}",
+              "find my homework in ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} aktif ödevlerimi söyle",
+              "${applicationName} ödevlerimi göster",
+              "${applicationName} aktif ödevlerime bak",
+              "${applicationName} ödevlerimi bul"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} get my active homework" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "${applicationName} get my active homework"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} aktif ödevlerimi getir"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} get my homework" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "${applicationName} get my homework"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} ödevlerimi getir"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} ile GöktürkOBS'a sor" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "ask ${applicationName} a question",
+              "ask ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} ile GöktürkOBS'a sor",
+              "${applicationName} ile soru sor"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} ile yarınki derslerimi söyle" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "tell me my classes for tomorrow in ${applicationName}",
+              "what classes do I have tomorrow in ${applicationName}",
+              "show tomorrow’s classes in ${applicationName}",
+              "get tomorrow’s class schedule in ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} ile yarınki derslerimi söyle",
+              "${applicationName} yarın hangi derslerim var",
+              "${applicationName} yarınki derslerimi göster",
+              "${applicationName} yarının ders programını göster"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} sıradaki dersimi söyle" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "tell me my next class in ${applicationName}",
+              "what’s my next class in ${applicationName}",
+              "show my next class in ${applicationName}",
+              "find my next class in ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} sıradaki dersimi söyle",
+              "${applicationName} bir sonraki dersim ne",
+              "${applicationName} sıradaki dersimi göster",
+              "${applicationName} bir sonraki dersimi bul"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} tell me my active homework" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "${applicationName} tell me my active homework",
+              "show my homework with ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} aktif ödevlerimi söyle",
+              "${applicationName} ödevlerimi göster"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} tell me my classes for tomorrow" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "${applicationName} tell me my classes for tomorrow",
+              "what classes do I have tomorrow with ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} yarınki derslerimi söyle",
+              "${applicationName} yarın hangi derslerim var"
+            ]
+          }
+        }
+      }
+    },
+    "${applicationName} tell me my next class" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "${applicationName} tell me my next class",
+              "what is my next class with ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} sıradaki dersimi söyle",
+              "${applicationName} sıradaki dersim ne"
+            ]
+          }
+        }
+      }
+    },
+    "ask ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "ask ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName} üzerinden soru sor"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}
